@@ -30,7 +30,7 @@ const History = {
 
         if (profile.id) {
 
-            const cloud = await CloudService.getCourier(profile.id);
+            const cloud = await CloudService.getCourier(profile.id, profile.authToken);
 
             if (cloud) {
 
@@ -46,11 +46,9 @@ const History = {
 
     },
 
-    /* ======================================================
-       Carrega e combina avaliações + reconhecimentos
-    ====================================================== */
-
     load(rawRatings, rawTips) {
+
+        const clamp = TipQR.Helpers.clampStars;
 
         this.cleanRatings = rawRatings.filter(item => !item.tipped);
 
@@ -58,7 +56,7 @@ const History = {
 
             type: "rating",
 
-            stars: item.stars,
+            stars: clamp(item.stars),
 
             tipped: item.tipped,
 
@@ -72,7 +70,7 @@ const History = {
 
             type: "tip",
 
-            stars: item.stars,
+            stars: clamp(item.stars),
 
             tipped: true,
 
@@ -88,17 +86,11 @@ const History = {
 
     },
 
-    /* ======================================================
-       Cartões de resumo — a nota média considera só as
-       avaliações puras (sem gorjeta), pra não distorcer a
-       estatística, igual ao que aparece no dashboard
-    ====================================================== */
-
     renderSummary() {
 
         const totalStars = this.cleanRatings.reduce(
 
-            (sum, item) => sum + item.stars, 0
+            (sum, item) => sum + (Number(item.stars) || 0), 0
 
         );
 
@@ -126,13 +118,11 @@ const History = {
 
     },
 
-    /* ======================================================
-       Lista filtrada
-    ====================================================== */
-
     renderList() {
 
         const container = document.getElementById("historyList");
+
+        const clamp = TipQR.Helpers.clampStars;
 
         const items = this.activity.filter(item => {
 
@@ -162,7 +152,7 @@ const History = {
 
                 <div class="activity-info">
 
-                    <strong>${"⭐".repeat(item.stars)}</strong>
+                    <strong>${"⭐".repeat(clamp(item.stars))}</strong>
 
                     <span>
 
@@ -198,10 +188,6 @@ const History = {
 
     },
 
-    /* ======================================================
-       Eventos
-    ====================================================== */
-
     bindEvents() {
 
         document.querySelector(".back-button")
@@ -233,10 +219,6 @@ const History = {
         });
 
     },
-
-    /* ======================================================
-       Helpers
-    ====================================================== */
 
     formatMoney(value) {
 

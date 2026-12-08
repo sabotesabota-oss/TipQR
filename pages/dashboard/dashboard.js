@@ -9,6 +9,8 @@ import TipService from "../../services/tip.service.js";
 import ReputationService from "../../services/reputation.service.js";
 import CloudService from "../../services/cloud.service.js";
 
+const POLL_MS = 25000;
+
 const Dashboard = {
 
     profile: null,
@@ -17,12 +19,11 @@ const Dashboard = {
 
     tips: [],
 
+    pollTimer: null,
+
     async init() {
 
         this.profile = ProfileService.get();
-
-        /* renderiza na hora com os dados locais — não trava a
-           tela esperando a rede */
 
         this.ratings = RatingService.getAll();
 
@@ -34,30 +35,54 @@ const Dashboard = {
 
         this.animateEntrance();
 
-        /* busca a nuvem em paralelo (avaliações de qualquer
-           aparelho que já escaneou o QR) e atualiza se vier */
+        await this.refreshFromCloud();
 
-        if (this.profile.id) {
+        this.startPolling();
 
-            const cloud = await CloudService.getCourier(this.profile.id);
+    },
 
-            if (cloud) {
+    async refreshFromCloud() {
 
-                this.ratings = cloud.ratings || [];
+        if (!this.profile || !this.profile.id) return;
 
-                this.tips = cloud.tips || [];
+        const cloud = await CloudService.getCourier(
 
-                this.renderProfile();
+            this.profile.id,
+            this.profile.authToken
 
-                this.renderStats();
+        );
 
-                this.renderGoal();
+        if (cloud) {
 
-                this.renderActivity();
+            this.ratings = cloud.ratings || [];
+
+            this.tips = cloud.tips || [];
+
+            this.renderProfile();
+
+            this.renderStats();
+
+            this.renderGoal();
+
+            this.renderActivity();
+
+        }
+
+    },
+
+    startPolling() {
+
+        clearInterval(this.pollTimer);
+
+        this.pollTimer = setInterval(() => {
+
+            if (document.visibilityState === "visible") {
+
+                this.refreshFromCloud();
 
             }
 
-        }
+        }, POLL_MS);
 
     },
 
@@ -73,35 +98,19 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Cascata de entrada — cards e ações surgem em sequência
-    ====================================================== */
-
     animateEntrance() {
 
         if (!window.TipQR?.Animations) return;
 
-        const cards = document.querySelectorAll(
+        const cards = document.querySelectorAll(".stats-grid .card");
 
-            ".stats-grid .card"
-
-        );
-
-        const actions = document.querySelectorAll(
-
-            ".quick-actions button"
-
-        );
+        const actions = document.querySelectorAll(".quick-actions button");
 
         TipQR.Animations.cascade(cards, { delay: 60 });
 
         TipQR.Animations.cascade(actions, { delay: 40 });
 
     },
-
-    /* ======================================================
-       Cabeçalho
-    ====================================================== */
 
     renderProfile() {
 
@@ -159,10 +168,6 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Tempo usando o TipQR
-    ====================================================== */
-
     formatMemberSince(createdAt) {
 
         if (!createdAt) return "Novo no TipQR";
@@ -191,11 +196,6 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Estatísticas — calculadas a partir de this.ratings/tips,
-       que podem vir do aparelho local ou da nuvem
-    ====================================================== */
-
     computeStats() {
 
         const clean = this.ratings.filter(item => !item.tipped);
@@ -204,7 +204,7 @@ const Dashboard = {
 
         const averageRating = totalRatings === 0
             ? 0
-            : clean.reduce((sum, item) => sum + item.stars, 0) / totalRatings;
+            : clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0) / totalRatings;
 
         const confirmed = this.tips.filter(
 
@@ -254,10 +254,6 @@ const Dashboard = {
             .reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
     },
-
-    /* ======================================================
-       Cards de estatísticas
-    ====================================================== */
 
     renderStats() {
 
@@ -315,10 +311,6 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Meta do mês
-    ====================================================== */
-
     renderGoal() {
 
         const goal = this.profile.monthlyGoal || 300;
@@ -343,17 +335,15 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Atividade recente (avaliações + reconhecimentos)
-    ====================================================== */
-
     renderActivity() {
+
+        const clamp = TipQR.Helpers.clampStars;
 
         const ratings = this.ratings.map(item => ({
 
             type: "rating",
 
-            stars: item.stars,
+            stars: clamp(item.stars),
 
             amount: 0,
 
@@ -365,7 +355,7 @@ const Dashboard = {
 
             type: "tip",
 
-            stars: item.stars,
+            stars: clamp(item.stars),
 
             amount: item.amount,
 
@@ -409,7 +399,7 @@ const Dashboard = {
 
                 <div class="activity-info">
 
-                    <strong>${"⭐".repeat(item.stars)}</strong>
+                    <strong>${"⭐".repeat(clamp(item.stars))}</strong>
 
                     <span>
 
@@ -429,10 +419,6 @@ const Dashboard = {
         `).join("");
 
     },
-
-    /* ======================================================
-       Ações rápidas
-    ====================================================== */
 
     bindEvents() {
 
@@ -477,10 +463,6 @@ const Dashboard = {
             });
 
     },
-
-    /* ======================================================
-       Editar meta do mês
-    ====================================================== */
 
     openGoalEditor() {
 
@@ -608,10 +590,6 @@ const Dashboard = {
 
     },
 
-    /* ======================================================
-       Helpers
-    ====================================================== */
-
     formatMoney(value) {
 
         return `R$ ${Number(value || 0).toFixed(2).replace(".", ",")}`;
@@ -631,6 +609,10 @@ const Dashboard = {
     },
 
     destroy() {
+
+        clearInterval(this.pollTimer);
+
+        this.pollTimer = null;
 
         this.profile = null;
 

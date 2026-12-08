@@ -9,19 +9,15 @@ const STORAGE_KEY = "tipqr_profile";
 
 const DEFAULT_PROFILE = {
 
-    /* ======================================================
-       Identificação
-    ====================================================== */
-
     id: "",
 
     createdAt: 0,
 
     completed: false,
 
-    /* ======================================================
-       Dados do entregador
-    ====================================================== */
+    authToken: "",
+
+    recoveryCode: "",
 
     name: "",
 
@@ -37,10 +33,6 @@ const DEFAULT_PROFILE = {
 
     qrCode: "",
 
-    /* ======================================================
-       Reconhecimento
-    ====================================================== */
-
     rewards: {
 
         1: 1.00,
@@ -55,18 +47,9 @@ const DEFAULT_PROFILE = {
 
     monthlyGoal: 300,
 
-    /* ======================================================
-       Confirmação automática de PIX (via notificação do
-       banco lida por um app tipo MacroDroid)
-    ====================================================== */
-
     autoConfirmPix: false,
 
     webhookSecret: "",
-
-    /* ======================================================
-       Estatísticas
-    ====================================================== */
 
     totalRatings: 0,
 
@@ -80,11 +63,6 @@ const DEFAULT_PROFILE = {
 
 };
 
-/* ==========================================================
-   Gera um código curto para identificar o entregador
-   (uso local, sem backend — ex: "TipQR #482913")
-========================================================== */
-
 function generateId() {
 
     return String(
@@ -95,11 +73,39 @@ function generateId() {
 
 }
 
-const ProfileService = {
+function generateToken() {
 
-    /* ======================================================
-       Buscar Perfil
-    ====================================================== */
+    if (window.crypto && crypto.randomUUID) {
+
+        return crypto.randomUUID().replace(/-/g, "");
+
+    }
+
+    return Array.from({ length: 32 }, () =>
+
+        Math.floor(Math.random() * 16).toString(16)
+
+    ).join("");
+
+}
+
+function generateRecoveryCode() {
+
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    let out = "";
+
+    for (let i = 0; i < 8; i++) {
+
+        out += chars[Math.floor(Math.random() * chars.length)];
+
+    }
+
+    return `${out.slice(0, 4)}-${out.slice(4)}`;
+
+}
+
+const ProfileService = {
 
     get() {
 
@@ -113,7 +119,39 @@ const ProfileService = {
 
             profile.createdAt = Date.now();
 
+            profile.authToken = generateToken();
+
+            profile.recoveryCode = generateRecoveryCode();
+
             this.save(profile);
+
+        }
+
+        else {
+
+            let changed = false;
+
+            if (!profile.authToken) {
+
+                profile.authToken = generateToken();
+
+                changed = true;
+
+            }
+
+            if (!profile.recoveryCode) {
+
+                profile.recoveryCode = generateRecoveryCode();
+
+                changed = true;
+
+            }
+
+            if (changed) {
+
+                this.save(profile);
+
+            }
 
         }
 
@@ -121,21 +159,11 @@ const ProfileService = {
 
     },
 
-    /* ======================================================
-       Lê o perfil local SEM criar um novo caso não exista
-       (usado para checar, sem efeito colateral, se este
-       aparelho já tem um entregador cadastrado)
-    ====================================================== */
-
     peek() {
 
         return StorageService.get(STORAGE_KEY, null);
 
     },
-
-    /* ======================================================
-       Salvar Perfil
-    ====================================================== */
 
     save(profile) {
 
@@ -149,10 +177,6 @@ const ProfileService = {
 
     },
 
-    /* ======================================================
-       Atualizar Campo
-    ====================================================== */
-
     update(field, value) {
 
         const profile = this.get();
@@ -162,10 +186,6 @@ const ProfileService = {
         this.save(profile);
 
     },
-
-    /* ======================================================
-       Restaurar Perfil
-    ====================================================== */
 
     reset() {
 

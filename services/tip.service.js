@@ -1,35 +1,29 @@
 /* ==========================================================
    TipQR
    Tip Service
-   Registra os reconhecimentos (gorjetas via PIX) recebidos.
-
-   Cada reconhecimento tem um "status": "pending" (aguardando
-   confirmação automática do pagamento) ou "confirmed" (já
-   confirmado — manualmente ou pelo webhook do MacroDroid).
-   Só os confirmados entram nas estatísticas.
 ========================================================== */
 
 import StorageService from "./storage.service.js";
 import ProfileService from "./profile.service.js";
+import SessionService from "./session.service.js";
 
-const STORAGE_KEY = "tipqr_tips";
+const COURIER_KEY = "tipqr_tips";
+
+const CUSTOMER_KEY = "tipqr_customer_tips";
+
+function storageKey() {
+
+    return SessionService.isCustomer() ? CUSTOMER_KEY : COURIER_KEY;
+
+}
 
 const TipService = {
 
-    /* ======================================================
-       Lista de reconhecimentos
-    ====================================================== */
-
     getAll() {
 
-        return StorageService.get(STORAGE_KEY, []);
+        return StorageService.get(storageKey(), []);
 
     },
-
-    /* ======================================================
-       Só os confirmados (tratando entradas antigas sem status
-       como confirmadas, já que antes tudo era autodeclarado)
-    ====================================================== */
 
     getConfirmed() {
 
@@ -40,11 +34,6 @@ const TipService = {
         );
 
     },
-
-    /* ======================================================
-       Registrar reconhecimento — começa pendente se o
-       entregador tiver confirmação automática ativada
-    ====================================================== */
 
     add(stars, amount, { pending = false, ratingDate = null } = {}) {
 
@@ -66,18 +55,17 @@ const TipService = {
 
         tips.unshift(entry);
 
-        StorageService.save(STORAGE_KEY, tips);
+        StorageService.save(storageKey(), tips);
 
-        if (!pending) this.updateProfile();
+        if (!pending && !SessionService.isCustomer()) {
+
+            this.updateProfile();
+
+        }
 
         return entry;
 
     },
-
-    /* ======================================================
-       Confirma um reconhecimento pendente (webhook ou
-       confirmação manual)
-    ====================================================== */
 
     confirm(date) {
 
@@ -89,17 +77,17 @@ const TipService = {
 
         entry.status = "confirmed";
 
-        StorageService.save(STORAGE_KEY, tips);
+        StorageService.save(storageKey(), tips);
 
-        this.updateProfile();
+        if (!SessionService.isCustomer()) {
+
+            this.updateProfile();
+
+        }
 
         return entry;
 
     },
-
-    /* ======================================================
-       Atualiza estatísticas do perfil (só confirmados)
-    ====================================================== */
 
     updateProfile() {
 
@@ -118,10 +106,6 @@ const TipService = {
         ProfileService.save(profile);
 
     },
-
-    /* ======================================================
-       Total recebido no mês corrente (só confirmados)
-    ====================================================== */
 
     getMonthTotal() {
 

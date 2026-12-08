@@ -5,32 +5,25 @@
 
 import StorageService from "./storage.service.js";
 import ProfileService from "./profile.service.js";
+import SessionService from "./session.service.js";
 
-const STORAGE_KEY = "tipqr_ratings";
+const COURIER_KEY = "tipqr_ratings";
+
+const CUSTOMER_KEY = "tipqr_customer_ratings";
+
+function storageKey() {
+
+    return SessionService.isCustomer() ? CUSTOMER_KEY : COURIER_KEY;
+
+}
 
 const RatingService = {
 
-    /* ======================================================
-       Lista de avaliações
-    ====================================================== */
-
     getAll() {
 
-        return StorageService.get(STORAGE_KEY, []);
+        return StorageService.get(storageKey(), []);
 
     },
-
-    /* ======================================================
-       Registrar avaliação
-
-       "tipped" começa como false — só vira true se o cliente
-       seguir e confirmar um reconhecimento (gorjeta) depois.
-       Isso existe porque quem está prestes a dar uma gorjeta
-       pode se sentir inclinado a dar nota mais alta por
-       educação, então a estatística pública de nota média
-       considera só as avaliações "puras" (sem gorjeta), pra
-       não distorcer a reputação do entregador.
-    ====================================================== */
 
     add(stars) {
 
@@ -48,20 +41,17 @@ const RatingService = {
 
         ratings.push(entry);
 
-        StorageService.save(STORAGE_KEY, ratings);
+        StorageService.save(storageKey(), ratings);
 
-        this.updateProfile();
+        if (!SessionService.isCustomer()) {
+
+            this.updateProfile();
+
+        }
 
         return entry;
 
     },
-
-    /* ======================================================
-       Atualiza uma avaliação já existente (usado quando o
-       cliente muda de ideia sobre quantas estrelas antes de
-       sair da tela — evita criar uma avaliação nova a cada
-       toque)
-    ====================================================== */
 
     update(date, stars) {
 
@@ -73,18 +63,17 @@ const RatingService = {
 
         entry.stars = stars;
 
-        StorageService.save(STORAGE_KEY, ratings);
+        StorageService.save(storageKey(), ratings);
 
-        this.updateProfile();
+        if (!SessionService.isCustomer()) {
+
+            this.updateProfile();
+
+        }
 
         return entry;
 
     },
-
-    /* ======================================================
-       Marca uma avaliação como "acompanhada de gorjeta"
-       (chamado quando o PIX é confirmado)
-    ====================================================== */
 
     markTipped(date) {
 
@@ -96,25 +85,21 @@ const RatingService = {
 
         entry.tipped = true;
 
-        StorageService.save(STORAGE_KEY, ratings);
+        StorageService.save(storageKey(), ratings);
 
-        this.updateProfile();
+        if (!SessionService.isCustomer()) {
+
+            this.updateProfile();
+
+        }
 
     },
-
-    /* ======================================================
-       Só as avaliações "puras" — usadas na estatística
-    ====================================================== */
 
     getClean() {
 
         return this.getAll().filter(item => !item.tipped);
 
     },
-
-    /* ======================================================
-       Atualiza estatísticas (só com avaliações puras)
-    ====================================================== */
 
     updateProfile() {
 

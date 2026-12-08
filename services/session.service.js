@@ -9,11 +9,6 @@ const PARAM = "avaliar";
 
 const SessionService = {
 
-    /* ======================================================
-       true quando o app foi aberto a partir de um QR Code
-       de um entregador (link com ?avaliar=1&id=...)
-    ====================================================== */
-
     isCustomer() {
 
         const params = new URLSearchParams(location.search);
@@ -22,21 +17,11 @@ const SessionService = {
 
     },
 
-    /* ======================================================
-       ID do entregador vindo do link do QR Code
-    ====================================================== */
-
     getCourierId() {
 
         return new URLSearchParams(location.search).get("id") || "";
 
     },
-
-    /* ======================================================
-       Monta o link do QR Code — só precisa do ID, porque os
-       dados completos (nome, foto, PIX, recompensas) agora
-       ficam na nuvem e são buscados por quem escanear
-    ====================================================== */
 
     buildCourierLink(profile) {
 
@@ -44,17 +29,15 @@ const SessionService = {
 
         params.set(PARAM, "1");
 
-        params.set("id", profile.id || "");
+        params.set("id", profile.publicId || profile.id || "");
 
-        return `${location.origin}${location.pathname}?${params.toString()}`;
+        const base =
+            (window.TipQR?.Config?.NETWORK?.PUBLIC_BASE_URL) ||
+            `${location.origin}${location.pathname}`;
+
+        return `${base}?${params.toString()}`;
 
     },
-
-    /* ======================================================
-       Compatibilidade com QR Codes antigos (gerados antes da
-       nuvem existir), que ainda trazem os dados embutidos
-       no próprio link
-    ====================================================== */
 
     getLegacyCourierFromUrl() {
 
@@ -71,6 +54,7 @@ const SessionService = {
             photo: params.get("foto") || "",
             pixKey: params.get("pix") || "",
             pixKeyType: params.get("pixtipo") || "",
+            isLegacy: true,
 
             rewards: {
 
@@ -86,24 +70,16 @@ const SessionService = {
 
     },
 
-    /* ======================================================
-       Resolve os dados do entregador pra tela de avaliação:
-
-       1. Nuvem (dados completos, de todos os aparelhos)
-       2. Perfil local (se for o próprio entregador testando
-          o QR dele, no mesmo aparelho)
-       3. Link antigo (QR gerado antes da nuvem existir)
-       4. Não encontrado
-    ====================================================== */
-
     async resolveCourier(ProfileService, CloudService) {
 
         if (!this.isCustomer()) {
 
+            const localProfile = ProfileService.get();
+
             return {
 
                 source: "local",
-                profile: ProfileService.get(),
+                profile: localProfile,
                 ratings: null,
                 tips: null
 
@@ -134,7 +110,7 @@ const SessionService = {
 
         const local = ProfileService.peek();
 
-        if (local && local.id && id && local.id === id) {
+        if (local && local.id && id && (local.id === id || local.publicId === id)) {
 
             return {
 
@@ -165,12 +141,6 @@ const SessionService = {
         return { source: "none", profile: null, ratings: null, tips: null };
 
     },
-
-    /* ======================================================
-       Guarda o resultado já resolvido (nesta aba) pra outras
-       telas (avaliação, reconhecimento, pix) não precisarem
-       buscar de novo na nuvem a cada passo
-    ====================================================== */
 
     cacheResolvedCourier(resolved) {
 

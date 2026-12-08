@@ -12,7 +12,7 @@ import CloudService from "../../services/cloud.service.js";
 
 const POLL_INTERVAL_MS = 3000;
 
-const POLL_TIMEOUT_MS = 90 * 1000; // 90s até oferecer fallback manual
+const POLL_TIMEOUT_MS = 90 * 1000;
 
 const Pix = {
 
@@ -34,15 +34,19 @@ const Pix = {
 
     pollDeadline: 0,
 
-    /* ======================================================
-       Inicialização
-    ====================================================== */
+    submitting: false,
+
+    clientEventId: "",
 
     init() {
 
         const cached = SessionService.getCachedCourier();
 
         this.profile = (cached && cached.profile) || {};
+
+        this.submitting = false;
+
+        this.clientEventId = TipQR.Helpers.uuid();
 
         this.amount = document.getElementById("pixAmount");
 
@@ -71,10 +75,6 @@ const Pix = {
         this.bindEvents();
 
     },
-
-    /* ======================================================
-       Carrega reconhecimento e monta o PIX real
-    ====================================================== */
 
     loadReward() {
 
@@ -150,17 +150,15 @@ const Pix = {
 
     },
 
-    /* ======================================================
-       Eventos
-    ====================================================== */
-
     bindEvents() {
 
         this.copyButton.addEventListener("click", async () => {
 
+            const code = this.pixCode.value;
+
             try {
 
-                await navigator.clipboard.writeText(this.pixCode.value);
+                await navigator.clipboard.writeText(code);
 
                 TipQR.UI.showToast("✅ Código PIX copiado!");
 
@@ -168,10 +166,30 @@ const Pix = {
 
             catch {
 
-                this.pixCode.select();
+                try {
+
+                    this.pixCode.focus();
+
+                    this.pixCode.select();
+
+                    const ok = document.execCommand("copy");
+
+                    if (ok) {
+
+                        TipQR.UI.showToast("✅ Código PIX copiado!");
+
+                        return;
+
+                    }
+
+                }
+
+                catch {}
 
                 TipQR.UI.showToast(
-                    "Não foi possível copiar automaticamente."
+
+                    "Segure no código acima para copiar manualmente."
+
                 );
 
             }
@@ -182,7 +200,7 @@ const Pix = {
 
             this.confirmButton.disabled =
 
-                !this.confirmCheck.checked;
+                !this.confirmCheck.checked || this.submitting;
 
         });
 
@@ -206,12 +224,15 @@ const Pix = {
 
     },
 
-    /* ======================================================
-       Confirmação manual (autodeclarada) — entregador sem
-       automação configurada
-    ====================================================== */
+    async finishManual() {
 
-    finishManual() {
+        if (this.submitting) return;
+
+        this.submitting = true;
+
+        this.confirmButton.disabled = true;
+
+        this.confirmButton.textContent = "Enviando...";
 
         TipService.add(this.reward.stars, this.reward.amount);
 
@@ -225,12 +246,14 @@ const Pix = {
 
         if (this.profile.id) {
 
-            CloudService.submitTip(
+            await CloudService.submitTip(
 
                 this.profile.id,
                 this.reward.stars,
                 this.reward.amount,
-                this.ratingDate
+                this.ratingDate,
+                false,
+                this.clientEventId
 
             );
 
@@ -242,12 +265,13 @@ const Pix = {
 
     },
 
-    /* ======================================================
-       "Já fiz o PIX" — cria o reconhecimento como pendente e
-       começa a aguardar a confirmação automática
-    ====================================================== */
-
     async startWaiting() {
+
+        if (this.submitting) return;
+
+        this.submitting = true;
+
+        this.markPaidButton.disabled = true;
 
         this.localTipDate = TipService.add(
 
@@ -263,9 +287,6 @@ const Pix = {
 
         if (!this.profile.id) {
 
-            /* sem nuvem, não tem como confirmar automaticamente —
-               oferece o fallback manual na hora */
-
             this.manualFallback.hidden = false;
 
             return;
@@ -278,16 +299,14 @@ const Pix = {
             this.reward.stars,
             this.reward.amount,
             this.ratingDate,
-            true
+            true,
+            this.clientEventId
 
         );
 
         this.cloudTipDate = result ? result.date : null;
 
         if (!this.cloudTipDate) {
-
-            /* não conseguiu nem criar na nuvem — melhor não
-               deixar a pessoa esperando pra sempre */
 
             this.manualFallback.hidden = false;
 
@@ -300,10 +319,6 @@ const Pix = {
         this.poll();
 
     },
-
-    /* ======================================================
-       Consulta periódica se o pagamento já foi confirmado
-    ====================================================== */
 
     async poll() {
 
@@ -337,11 +352,6 @@ const Pix = {
 
     },
 
-    /* ======================================================
-       Fecha o fluxo automático — seja pela confirmação real
-       (webhook) ou pelo fallback manual
-    ====================================================== */
-
     finishAuto() {
 
         clearTimeout(this.pollTimer);
@@ -365,7 +375,8 @@ const Pix = {
             CloudService.confirmTipManually(
 
                 this.profile.id,
-                this.cloudTipDate
+                this.cloudTipDate,
+                this.profile.authToken
 
             );
 
@@ -376,10 +387,6 @@ const Pix = {
         TipQR.Router.go("thanks");
 
     },
-
-    /* ======================================================
-       Limpeza
-    ====================================================== */
 
     destroy() {
 
