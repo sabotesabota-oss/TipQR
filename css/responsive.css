@@ -1,0 +1,81 @@
+/* ==========================================================
+   TipQR
+   responsive.css
+========================================================== */
+
+/* Smartphones Pequenos */
+
+@media (max-width:360px){
+
+    .container{
+
+        padding:16px;
+
+    }
+
+    .display{
+
+        font-size:34px;
+
+    }
+
+    .title{
+
+        font-size:26px;
+
+    }
+
+    .subtitle{
+
+        font-size:18px;
+
+    }
+
+    .star{
+
+        font-size:44px;
+
+    }
+
+    .mascot{
+
+        width:200px;
+
+    }
+
+}
+
+/* Smartphones Médios */
+
+@media (min-width:361px) and (max-width:430px){
+
+    .container{
+
+        padding:24px;
+
+    }
+
+}
+
+/* Tablets */
+
+@media (min-width:768px){
+
+    body{
+
+        display:flex;
+        justify-content:center;
+
+    }
+
+    #app{
+
+        max-width:480px;
+
+        box-shadow:
+
+            0 0 60px rgba(0,0,0,.45);
+
+    }
+
+}

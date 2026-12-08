@@ -1,0 +1,260 @@
+/* ==========================================================
+   TipQR
+   animations.css
+========================================================== */
+
+/* Fade In */
+
+@keyframes fadeIn{
+
+    from{
+
+        opacity:0;
+
+    }
+
+    to{
+
+        opacity:1;
+
+    }
+
+}
+
+/* Fade Up */
+
+@keyframes fadeUp{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(30px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* Fade Down */
+
+@keyframes fadeDown{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(-30px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* Zoom */
+
+@keyframes zoom{
+
+    from{
+
+        opacity:0;
+
+        transform:scale(.85);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:scale(1);
+
+    }
+
+}
+
+/* Pop */
+
+@keyframes pop{
+
+    0%{
+
+        transform:scale(1);
+
+    }
+
+    50%{
+
+        transform:scale(1.15);
+
+    }
+
+    100%{
+
+        transform:scale(1);
+
+    }
+
+}
+
+/* Pulse */
+
+@keyframes pulse{
+
+    0%{
+
+        transform:scale(1);
+
+    }
+
+    50%{
+
+        transform:scale(1.04);
+
+    }
+
+    100%{
+
+        transform:scale(1);
+
+    }
+
+}
+
+/* Shine */
+
+@keyframes shine{
+
+    0%{
+
+        filter:brightness(1);
+
+    }
+
+    50%{
+
+        filter:brightness(1.6);
+
+    }
+
+    100%{
+
+        filter:brightness(1);
+
+    }
+
+}
+
+/* Float */
+
+@keyframes floating{
+
+    0%{
+
+        transform:translateY(0);
+
+    }
+
+    50%{
+
+        transform:translateY(-10px);
+
+    }
+
+    100%{
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* Slide Up */
+
+@keyframes slideUp{
+
+    from{
+
+        transform:translateY(100%);
+
+    }
+
+    to{
+
+        transform:translateY(0);
+
+    }
+
+}
+
+/* Slide Down */
+
+@keyframes slideDown{
+
+    from{
+
+        transform:translateY(0);
+
+    }
+
+    to{
+
+        transform:translateY(100%);
+
+    }
+
+}
+
+/* Rotate */
+
+@keyframes rotate{
+
+    from{
+
+        transform:rotate(0deg);
+
+    }
+
+    to{
+
+        transform:rotate(360deg);
+
+    }
+
+}
+
+/* Classes */
+
+.fade-in{
+
+    animation:fadeIn .35s ease forwards;
+
+}
+
+.fade-up{
+
+    animation:fadeUp .45s ease forwards;
+
+}
+
+.fade-down{
+
+    animation:fadeDown .45s ease forwards;
+
+}
+
+.zoom{\n\n    animation:zoom .35s ease forwards;\n\n}\n\n.pop{\n\n    animation:pop .25s ease;\n\n}\n\n.pulse{\n\n    animation:pulse 1.8s infinite;\n\n}\n\n.shine{\n\n    animation:shine 1.5s infinite;\n\n}\n\n.float{\n\n    animation:floating 3s ease-in-out infinite;\n\n}\n\n.slide-up{\n\n    animation:slideUp .35s ease forwards;\n\n}\n\n.slide-down{\n\n    animation:slideDown .35s ease forwards;\n\n}\n\n.rotate{\n\n    animation:rotate 2s linear infinite;\n\n}

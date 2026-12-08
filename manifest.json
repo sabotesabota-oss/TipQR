@@ -1,0 +1,28 @@
+{
+    "id": "/",
+    "name": "TipQR",
+    "short_name": "TipQR",
+    "description": "Avalie, reconheça e recompense um bom atendimento.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0F1115",
+    "theme_color": "#0F1115",
+    "lang": "pt-BR",
+
+    "icons": [
+        {
+            "src": "assets/logo/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "assets/logo/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
