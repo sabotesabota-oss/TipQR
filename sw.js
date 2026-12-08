@@ -1,11 +1,10 @@
 /* ==========================================================
    TipQR
    Service Worker
-   v3 — cache limpo sem query string, apenas respostas ok,
-   stale-while-revalidate para CSS/imagens e pré-cache de telas.
+   v4 — inclui QR Code local (vendor/qrcode.js) e tela restore.
 ========================================================== */
 
-const VERSION = "tipqr-v16";
+const VERSION = "tipqr-v17";
 
 self.addEventListener("message", event => {
 
@@ -29,6 +28,8 @@ const SHELL = [
     "./css/animations.css",
     "./css/responsive.css",
 
+    "./vendor/qrcode.js",
+
     "./core/app.js",
     "./core/config.js",
     "./core/storage.js",
@@ -41,6 +42,7 @@ const SHELL = [
     "./services/cloud.service.js",
     "./services/pix.service.js",
     "./services/profile.service.js",
+    "./services/qr.service.js",
     "./services/rating.service.js",
     "./services/reputation.service.js",
     "./services/session.service.js",
@@ -54,6 +56,7 @@ const SHELL = [
     "./pages/pix/pix.html",
     "./pages/thanks/thanks.html",
     "./pages/dashboard/dashboard.html",
+    "./pages/restore/restore.html",
 
     "./assets/logo/logo.png",
     "./assets/logo/icon-192.png",
@@ -116,8 +119,6 @@ self.addEventListener("activate", event => {
     );
 
 });
-
-/* Normaliza a chave de cache sem query string (?timestamp) */
 
 function cacheKeyFor(request) {
 
@@ -190,7 +191,7 @@ async function networkFirst(request) {
 
     }
 
-    catch (error) {
+    catch {
 
         const cached = await caches.match(key);
 

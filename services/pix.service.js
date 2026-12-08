@@ -1,15 +1,12 @@
 /* ==========================================================
    TipQR
    PIX Service
-   Gera o payload EMV ("PIX Copia e Cola") a partir da chave
-   PIX real do entregador — segue o padrão do Banco Central.
+   Gera o payload EMV ("PIX Copia e Cola") e o QR local.
 ========================================================== */
 
-const PixService = {
+import QrService from "./qr.service.js";
 
-    /* ======================================================
-       Monta um campo EMV (ID + tamanho de 2 dígitos + valor)
-    ====================================================== */
+const PixService = {
 
     field(id, value) {
 
@@ -18,11 +15,6 @@ const PixService = {
         return `${id}${length}${value}`;
 
     },
-
-    /* ======================================================
-       Remove acentos, deixa maiúsculo e corta no tamanho
-       máximo exigido pelo padrão PIX
-    ====================================================== */
 
     sanitize(text, maxLength) {
 
@@ -41,10 +33,6 @@ const PixService = {
         return clean.slice(0, maxLength) || "TIPQR";
 
     },
-
-    /* ======================================================
-       Normaliza a chave PIX de acordo com o tipo cadastrado
-    ====================================================== */
 
     normalizeKey(key, type) {
 
@@ -72,10 +60,6 @@ const PixService = {
 
     },
 
-    /* ======================================================
-       CRC16-CCITT (XModem) — obrigatório no final do payload
-    ====================================================== */
-
     crc16(payload) {
 
         let crc = 0xFFFF;
@@ -99,10 +83,6 @@ const PixService = {
         return crc.toString(16).toUpperCase().padStart(4, "0");
 
     },
-
-    /* ======================================================
-       Monta o payload completo ("Copia e Cola")
-    ====================================================== */
 
     build({
 
@@ -156,15 +136,9 @@ const PixService = {
 
     },
 
-    /* ======================================================
-       URL de imagem do QR Code (gerada por API pública)
-    ====================================================== */
+    qrImageUrl(payload) {
 
-    qrImageUrl(payload, size = 300) {
-
-        return `https://api.qrserver.com/v1/create-qr-code/`
-            + `?size=${size}x${size}&margin=8&data=`
-            + encodeURIComponent(payload);
+        return QrService.toSvgDataUrl(payload);
 
     }
 

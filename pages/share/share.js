@@ -1,11 +1,12 @@
 /* ==========================================================
    TipQR
-   Share
+   Share (com QR Code 100% local e offline)
 ========================================================== */
 
 import ProfileService from "../../services/profile.service.js";
 import SessionService from "../../services/session.service.js";
 import CloudService from "../../services/cloud.service.js";
+import QrService from "../../services/qr.service.js";
 
 const Share = {
 
@@ -25,7 +26,7 @@ const Share = {
 
         this.link = SessionService.buildCourierLink(this.profile);
 
-        this.qrUrl = this.buildQrUrl(340);
+        this.qrUrl = QrService.toSvgDataUrl(this.link);
 
         this.render();
 
@@ -58,6 +59,20 @@ const Share = {
             this.setSyncStatus("error");
 
             return;
+
+        }
+
+        /* Atualiza o link/QR caso o servidor tenha emitido publicId */
+
+        const newLink = SessionService.buildCourierLink(this.profile);
+
+        if (newLink !== this.link) {
+
+            this.link = newLink;
+
+            this.qrUrl = QrService.toSvgDataUrl(this.link);
+
+            this.render();
 
         }
 
@@ -122,14 +137,6 @@ const Share = {
 
     },
 
-    buildQrUrl(size) {
-
-        return `https://api.qrserver.com/v1/create-qr-code/`
-            + `?size=${size}x${size}&margin=10&data=`
-            + encodeURIComponent(this.link);
-
-    },
-
     render() {
 
         const image = document.getElementById("share-qr-image");
@@ -138,23 +145,13 @@ const Share = {
 
         image.alt = `QR Code de ${this.profile.name || "TipQR"}`;
 
-        image.onerror = () => {
-
-            image.onerror = null;
-
-            image.src = "assets/logo/logo.png";
-
-            TipQR.UI.showToast("Sem conexão para gerar o QR agora.");
-
-        };
-
         document.getElementById("share-name").textContent =
 
             this.profile.name || "Complete seu cadastro";
 
         document.getElementById("share-code").textContent =
 
-            `TipQR #${this.profile.id || "000000"}`;
+            `TipQR #${this.profile.publicId || this.profile.id || "000000"}`;
 
         document.getElementById("share-hint").textContent =
 
@@ -211,8 +208,6 @@ const Share = {
 
     showFullscreen() {
 
-        const big = this.buildQrUrl(720);
-
         const safeName = TipQR.Helpers.escapeHtml(this.profile.name || "TipQR");
 
         TipQR.UI.showModal(`
@@ -239,7 +234,7 @@ const Share = {
                     ">
 
                     <img
-                        src="${big}"
+                        src="${this.qrUrl}"
                         alt="QR Code"
                         style="width:100%; display:block;">
 
@@ -300,25 +295,19 @@ const Share = {
 
     },
 
-    async save() {
+    save() {
 
         try {
 
-            const response = await fetch(this.buildQrUrl(720));
-
-            const blob = await response.blob();
-
-            const url = URL.createObjectURL(blob);
+            const pngUrl = QrService.toPngDataUrl(this.link, 720);
 
             const link = document.createElement("a");
 
-            link.href = url;
+            link.href = pngUrl;
 
             link.download = "tipqr-qrcode.png";
 
             link.click();
-
-            URL.revokeObjectURL(url);
 
             TipQR.UI.showToast("🖼️ QR Code salvo!");
 
@@ -326,9 +315,7 @@ const Share = {
 
         catch {
 
-            window.open(this.buildQrUrl(720), "_blank");
-
-            TipQR.UI.showToast("Abrindo imagem — segure e salve manualmente.");
+            TipQR.UI.showToast("Não foi possível salvar a imagem.");
 
         }
 
@@ -336,11 +323,9 @@ const Share = {
 
     print() {
 
-        const big = this.buildQrUrl(600);
-
         const safeName = TipQR.Helpers.escapeHtml(this.profile.name || "TipQR");
 
-        const safeId = TipQR.Helpers.escapeHtml(this.profile.id || "000000");
+        const safeId = TipQR.Helpers.escapeHtml(this.profile.publicId || this.profile.id || "000000");
 
         const win = window.open("", "_blank");
 
@@ -364,7 +349,7 @@ const Share = {
 
                     ">
 
-                    <img src="${big}" style="width:320px;">
+                    <img src="${this.qrUrl}" style="width:320px;">
 
                     <h2>${safeName}</h2>
 
