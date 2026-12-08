@@ -1,0 +1,159 @@
+<section class="reward-page">
+
+    <div class="reward-card">
+
+        <img
+            src="assets/mascot/reconhecer.png"
+            alt="TipQR"
+            class="reward-logo">
+
+        <h1>Configure as recompensas</h1>
+
+        <p>
+            Defina quanto cada avaliação em estrelas pode gerar de reconhecimento.
+        </p>
+
+        <div class="wizard">
+
+            <div class="step active"></div>
+            <div class="line active"></div>
+
+            <div class="step active"></div>
+            <div class="line active"></div>
+
+            <div class="step active"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+
+        </div>
+
+        <span class="wizard-title">
+
+            Etapa 3 de 5
+
+        </span>
+
+        <label class="auto-mode">
+
+            <input
+                id="automaticMode"
+                type="checkbox"
+                checked>
+
+            Calcular valores automaticamente
+
+        </label>
+
+        <div class="max-value">
+
+            <label>
+                Valor máximo (5 estrelas)
+            </label>
+
+            <input
+                id="maxReward"
+                type="number"
+                min="0"
+                step="0.5"
+                placeholder="Ex: 5.00"
+                value="5">
+
+        </div>
+
+        <button
+            id="restoreAutomatic"
+            type="button"
+            class="restore-link">
+
+            Restaurar valores automáticos
+
+        </button>
+
+        <div class="reward-list">
+
+            <div class="reward-item">
+
+                <span>⭐</span>
+
+                <input id="reward1" type="number" min="0" step="0.10">
+
+            </div>
+
+            <div class="reward-item">
+
+                <span>⭐⭐</span>
+
+                <input id="reward2" type="number" min="0" step="0.10">
+
+            </div>
+
+            <div class="reward-item">
+
+                <span>⭐⭐⭐</span>
+
+                <input id="reward3" type="number" min="0" step="0.10">
+
+            </div>
+
+            <div class="reward-item">
+
+                <span>⭐⭐⭐⭐</span>
+
+                <input id="reward4" type="number" min="0" step="0.10">
+
+            </div>
+
+            <div class="reward-item">
+
+                <span>⭐⭐⭐⭐⭐</span>
+
+                <input id="reward5" type="number" min="0" step="0.10">
+
+            </div>
+
+        </div>
+
+        <div
+            id="rewardStatus"
+            class="reward-status">
+
+            Preencha os valores de recompensa.
+
+        </div>
+
+        <div class="preview">
+
+            <h3>Pré-visualização</h3>
+
+            <div id="previewValues"></div>
+
+        </div>
+
+        <div class="actions">
+
+            <button
+                id="backStep"
+                class="secondary">
+
+                ← Voltar
+
+            </button>
+
+            <button
+                id="nextStep"
+                class="primary"
+                disabled>
+
+                Próximo →
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>

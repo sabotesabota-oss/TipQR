@@ -1,0 +1,143 @@
+<section class="register-page">
+
+    <div class="register-card">
+
+        <img
+            src="assets/mascot/boas-vindas.png"
+            alt="TipQR"
+            class="register-logo"
+        >
+
+        <h1>Configure seu perfil</h1>
+
+        <p>
+            Leva menos de 2 minutos.
+        </p>
+
+        <div class="wizard">
+
+            <div class="step active"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+
+        </div>
+
+        <span class="wizard-title">
+
+            Etapa 1 de 5
+
+        </span>
+
+        <div class="profile-photo">
+
+            <div id="photoPreview">
+
+                <span>📷</span>
+
+            </div>
+
+            <input
+                id="photoInput"
+                type="file"
+                accept="image/*"
+                hidden
+            >
+
+            <button
+                id="choosePhoto"
+                class="secondary"
+            >
+
+                Adicionar foto
+
+            </button>
+
+        </div>
+
+        <div class="field">
+
+            <label>
+
+                Nome
+
+            </label>
+
+            <input
+                id="profileName"
+                type="text"
+                maxlength="40"
+                placeholder="Seu nome"
+            >
+
+        </div>
+
+        <div class="field">
+
+            <label>
+
+                Cidade
+
+            </label>
+
+            <input
+                id="profileCity"
+                type="text"
+                maxlength="40"
+                placeholder="Sua cidade"
+            >
+
+        </div>
+
+        <div class="field">
+
+            <label>
+
+                Veículo
+
+            </label>
+
+            <div class="vehicles">
+
+                <button data-vehicle="Moto">
+                    🏍 Moto
+                </button>
+
+                <button data-vehicle="Bicicleta">
+                    🚲 Bicicleta
+                </button>
+
+                <button data-vehicle="Scooter">
+                    🛵 Scooter
+                </button>
+
+                <button data-vehicle="Carro">
+                    🚗 Carro
+                </button>
+
+            </div>
+
+        </div>
+
+        <button
+            id="nextStep"
+            class="primary"
+            disabled
+        >
+
+            Próximo →
+
+        </button>
+
+    </div>
+
+</section>
