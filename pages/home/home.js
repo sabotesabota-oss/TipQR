@@ -26,9 +26,7 @@ const Home = {
 
     pendingDate: null,
 
-    /* ======================================================
-       Inicialização
-    ====================================================== */
+    clientEventId: "",
 
     async init() {
 
@@ -36,16 +34,13 @@ const Home = {
 
         this.button = document.getElementById("continueButton");
 
+        this.clientEventId = TipQR.Helpers.uuid();
+
         this.bindEvents();
 
         await this.resolveAndRender();
 
     },
-
-    /* ======================================================
-       Resolve os dados do entregador (nuvem, aparelho local
-       ou link antigo) e mostra a tela correspondente
-    ====================================================== */
 
     async resolveAndRender() {
 
@@ -88,10 +83,6 @@ const Home = {
 
         this.courierId = this.courier.id || "";
 
-        /* evita avaliações repetidas em sequência (por engano
-           ou de má-fé) — só bloqueia quando é de fato outro
-           cliente escaneando, não o próprio entregador testando */
-
         if (isRemote && this.isOnCooldown()) {
 
             cooldown.hidden = false;
@@ -105,10 +96,6 @@ const Home = {
         this.renderProfile(resolved);
 
     },
-
-    /* ======================================================
-       Cooldown de reavaliação (1 minuto)
-    ====================================================== */
 
     isOnCooldown() {
 
@@ -139,10 +126,6 @@ const Home = {
 
     },
 
-    /* ======================================================
-       Mostra os dados do entregador
-    ====================================================== */
-
     renderProfile(resolved) {
 
         const title = document.getElementById("ratingTitle");
@@ -161,11 +144,15 @@ const Home = {
 
         name.textContent = courierName;
 
-        meta.textContent = [this.courier.vehicle, this.courier.city]
+        const metaText = [this.courier.vehicle, this.courier.city]
 
             .filter(Boolean)
 
             .join(" • ") || "TipQR";
+
+        meta.textContent = this.courier.isLegacy
+            ? `${metaText} · dados do link (não verificados)`
+            : metaText;
 
         if (this.courier.photo) {
 
@@ -180,9 +167,6 @@ const Home = {
             photo.src = "assets/images/avatar.png";
 
         };
-
-        /* nota só aparece com pelo menos 20 avaliações (regra
-           igual pro entregador e pro cliente) */
 
         const totalRatings = resolved.ratings
 
@@ -212,15 +196,11 @@ const Home = {
 
         if (clean.length === 0) return 0;
 
-        const total = clean.reduce((sum, item) => sum + item.stars, 0);
+        const total = clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0);
 
         return total / clean.length;
 
     },
-
-    /* ======================================================
-       Eventos
-    ====================================================== */
 
     bindEvents() {
 
@@ -243,12 +223,6 @@ const Home = {
         });
 
     },
-
-    /* ======================================================
-       Selecionar estrelas — grava (ou atualiza) a avaliação
-       na hora, sem precisar confirmar em outra tela. Assim ela
-       vale mesmo que o cliente feche o app em seguida.
-    ====================================================== */
 
     select(value) {
 
@@ -282,24 +256,20 @@ const Home = {
 
         StorageService.save("tipqr_pending_rating_date", this.pendingDate);
 
-        if (this.courierId) {
+        if (this.courierId && !this.courier?.isLegacy) {
 
             CloudService.submitRating(
 
                 this.courierId,
                 value,
-                this.pendingDate
+                this.pendingDate,
+                this.clientEventId
 
             );
 
         }
 
     },
-
-    /* ======================================================
-       Continuar — a avaliação já foi salva, isso só leva
-       pra próxima tela (enviar como está ou reconhecer)
-    ====================================================== */
 
     continue() {
 
@@ -314,10 +284,6 @@ const Home = {
         TipQR.Router.go("rating");
 
     },
-
-    /* ======================================================
-       Limpeza
-    ====================================================== */
 
     destroy() {
 

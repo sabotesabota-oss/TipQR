@@ -35,12 +35,6 @@ const Share = {
 
     },
 
-    /* ======================================================
-       Salva na nuvem E confirma lendo de volta — só assim
-       sabemos de verdade que quem escanear vai encontrar os
-       dados, em vez de confiar cegamente que o envio funcionou
-    ====================================================== */
-
     async syncAndVerify() {
 
         this.setSyncStatus("checking");
@@ -57,9 +51,17 @@ const Share = {
 
         this.pingOk = !!(ping && ping.ok);
 
-        await CloudService.saveCourier(this.profile);
+        const saved = await CloudService.saveCourier(this.profile);
 
-        const check = await CloudService.getCourier(this.profile.id);
+        if (!saved) {
+
+            this.setSyncStatus("error");
+
+            return;
+
+        }
+
+        const check = await CloudService.getCourier(this.profile.id, this.profile.authToken);
 
         const ok = !!(check && check.profile && check.profile.id === this.profile.id);
 
@@ -103,15 +105,13 @@ const Share = {
 
             const pingInfo = this.pingOk
 
-                ? " Funções respondem, só o banco falhou."
+                ? " Funções respondem, verifique autenticação ou conexão."
 
                 : " Nem o teste simples de conexão respondeu.";
 
             el.textContent =
 
-                "⚠️ Não sincronizou com a nuvem agora. Sem internet, " +
-                "só quem estiver neste mesmo aparelho vai conseguir " +
-                "avaliar. Toque para tentar de novo." +
+                "⚠️ Não sincronizou com a nuvem agora. Toque para tentar de novo." +
                 detail + pingInfo;
 
             el.className = "sync-status error";
@@ -122,10 +122,6 @@ const Share = {
 
     },
 
-    /* ======================================================
-       URL da imagem do QR (API pública, sem dependências)
-    ====================================================== */
-
     buildQrUrl(size) {
 
         return `https://api.qrserver.com/v1/create-qr-code/`
@@ -133,10 +129,6 @@ const Share = {
             + encodeURIComponent(this.link);
 
     },
-
-    /* ======================================================
-       Renderização
-    ====================================================== */
 
     render() {
 
@@ -152,11 +144,7 @@ const Share = {
 
             image.src = "assets/logo/logo.png";
 
-            TipQR.UI.showToast(
-
-                "Sem conexão para gerar o QR agora."
-
-            );
+            TipQR.UI.showToast("Sem conexão para gerar o QR agora.");
 
         };
 
@@ -176,10 +164,6 @@ const Share = {
             "pro seu dashboard.";
 
     },
-
-    /* ======================================================
-       Eventos
-    ====================================================== */
 
     bindEvents() {
 
@@ -225,13 +209,11 @@ const Share = {
 
     },
 
-    /* ======================================================
-       Mostrar em tela cheia
-    ====================================================== */
-
     showFullscreen() {
 
         const big = this.buildQrUrl(720);
+
+        const safeName = TipQR.Helpers.escapeHtml(this.profile.name || "TipQR");
 
         TipQR.UI.showModal(`
 
@@ -264,7 +246,7 @@ const Share = {
                 </div>
 
                 <strong style="color:#fff;">
-                    ${this.profile.name || "TipQR"}
+                    ${safeName}
                 </strong>
 
                 <span style="color:#aaa; font-size:.85rem;">
@@ -276,10 +258,6 @@ const Share = {
         `);
 
     },
-
-    /* ======================================================
-       Compartilhar link
-    ====================================================== */
 
     async share() {
 
@@ -293,20 +271,14 @@ const Share = {
                 await navigator.share({
 
                     title: "TipQR",
-
                     text,
-
                     url: this.link
 
                 });
 
             }
 
-            catch (error) {
-
-                /* usuário cancelou o compartilhamento — ignora */
-
-            }
+            catch {}
 
             return;
 
@@ -320,17 +292,13 @@ const Share = {
 
         }
 
-        catch (error) {
+        catch {
 
             TipQR.UI.showToast("Não foi possível copiar o link.");
 
         }
 
     },
-
-    /* ======================================================
-       Salvar imagem
-    ====================================================== */
 
     async save() {
 
@@ -356,33 +324,29 @@ const Share = {
 
         }
 
-        catch (error) {
+        catch {
 
             window.open(this.buildQrUrl(720), "_blank");
 
-            TipQR.UI.showToast(
-                "Abrindo imagem — segure e salve manualmente."
-            );
+            TipQR.UI.showToast("Abrindo imagem — segure e salve manualmente.");
 
         }
 
     },
 
-    /* ======================================================
-       Imprimir
-    ====================================================== */
-
     print() {
 
         const big = this.buildQrUrl(600);
+
+        const safeName = TipQR.Helpers.escapeHtml(this.profile.name || "TipQR");
+
+        const safeId = TipQR.Helpers.escapeHtml(this.profile.id || "000000");
 
         const win = window.open("", "_blank");
 
         if (!win) {
 
-            TipQR.UI.showToast(
-                "Permita pop-ups para imprimir o QR Code."
-            );
+            TipQR.UI.showToast("Permita pop-ups para imprimir o QR Code.");
 
             return;
 
@@ -402,9 +366,9 @@ const Share = {
 
                     <img src="${big}" style="width:320px;">
 
-                    <h2>${this.profile.name || "TipQR"}</h2>
+                    <h2>${safeName}</h2>
 
-                    <p>TipQR #${this.profile.id || "000000"}</p>
+                    <p>TipQR #${safeId}</p>
 
                 </body>
             </html>

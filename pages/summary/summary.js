@@ -35,10 +35,6 @@ const Summary = {
 
     },
 
-    /* ======================================================
-       Renderização
-    ====================================================== */
-
     render() {
 
         this.renderProfile();
@@ -51,6 +47,8 @@ const Summary = {
 
     renderProfile() {
 
+        const esc = TipQR.Helpers.escapeHtml;
+
         this.profileSummary.innerHTML = `
 
             <div class="summary-item">
@@ -59,7 +57,7 @@ const Summary = {
 
                 <span class="summary-value">
 
-                    ${this.profile.name || "-"}
+                    ${esc(this.profile.name || "-")}
 
                 </span>
 
@@ -71,7 +69,7 @@ const Summary = {
 
                 <span class="summary-value">
 
-                    ${this.profile.city || "-"}
+                    ${esc(this.profile.city || "-")}
 
                 </span>
 
@@ -83,7 +81,7 @@ const Summary = {
 
                 <span class="summary-value">
 
-                    ${this.profile.vehicle || "-"}
+                    ${esc(this.profile.vehicle || "-")}
 
                 </span>
 
@@ -94,6 +92,8 @@ const Summary = {
     },
 
     renderPix() {
+
+        const esc = TipQR.Helpers.escapeHtml;
 
         const key = this.maskPixKey(
             this.profile.pixKey || ""
@@ -111,7 +111,7 @@ const Summary = {
 
                 <span class="summary-value">
 
-                    ${this.profile.pixKeyType || "-"}
+                    ${esc(this.profile.pixKeyType || "-")}
 
                 </span>
 
@@ -127,7 +127,7 @@ const Summary = {
 
                 <span class="summary-value">
 
-                    ${key}
+                    ${esc(key)}
 
                 </span>
 
@@ -171,10 +171,6 @@ const Summary = {
 
     },
 
-    /* ======================================================
-       Máscara PIX
-    ====================================================== */
-
     maskPixKey(key) {
 
         if (!key) return "-";
@@ -192,10 +188,6 @@ const Summary = {
             + key.substring(key.length - 3);
 
     },
-
-    /* ======================================================
-       Eventos
-    ====================================================== */
 
     bindEvents() {
 
@@ -251,10 +243,6 @@ const Summary = {
 
     },
 
-    /* ======================================================
-       Finalizar Cadastro
-    ====================================================== */
-
     finish() {
 
         this.profile.completed = true;
@@ -266,10 +254,6 @@ const Summary = {
         TipQR.Router.go("dashboard");
 
     },
-
-    /* ======================================================
-       Limpeza
-    ====================================================== */
 
     destroy() {
 
