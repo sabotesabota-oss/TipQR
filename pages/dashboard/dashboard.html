@@ -1,0 +1,129 @@
+<section class="dashboard">
+
+    <!-- Cabeçalho -->
+    <header class="dashboard-header">
+
+        <div class="profile-hero">
+
+            <img
+                id="profilePhoto"
+                class="profile-photo-big"
+                src="assets/images/avatar.png"
+                alt="Foto do entregador">
+
+            <h2 id="profileName">Carregando...</h2>
+
+            <div class="profile-rating">
+
+                <span class="star">★</span>
+
+                <strong id="profileRatingValue">0.0</strong>
+
+            </div>
+
+            <p id="profileCityLine" class="profile-city"></p>
+
+            <p id="profileSince" class="profile-since"></p>
+
+            <span id="profileBadge" class="profile-badge">
+                Bem-vindo ao TipQR
+            </span>
+
+        </div>
+
+    </header>
+
+    <!-- Cards -->
+    <section class="stats-grid">
+
+        <div class="card">
+            <span>⭐</span>
+            <h3 id="averageRating">0.0</h3>
+            <p>Nota Média</p>
+        </div>
+
+        <div class="card">
+            <span>📝</span>
+            <h3 id="totalRatings">0</h3>
+            <p>Avaliações</p>
+        </div>
+
+        <div class="card">
+            <span>💰</span>
+            <h3 id="totalTips">R$ 0,00</h3>
+            <p>Gorjetas</p>
+        </div>
+
+        <div class="card">
+            <span>📈</span>
+            <h3 id="monthlyGoal">0%</h3>
+            <p>Meta Mensal</p>
+        </div>
+
+    </section>
+
+    <!-- Ações rápidas -->
+    <section class="quick-actions">
+
+        <button id="btnProfile">
+            Meu Perfil
+        </button>
+
+        <button id="btnQr">
+            Meu QR Code
+        </button>
+
+        <button id="btnPix">
+            PIX
+        </button>
+
+        <button id="btnHistory">
+            Histórico
+        </button>
+
+    </section>
+
+    <!-- Atividade recente -->
+    <section class="recent-section">
+
+        <h3>Atividades recentes</h3>
+
+        <div id="recentActivity">
+
+            <p class="empty">
+                Nenhuma atividade encontrada.
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- Meta -->
+    <section class="goal-section">
+
+        <div class="goal-header">
+
+            <h3>Meta do mês</h3>
+
+            <button id="editGoal" class="edit-goal-btn">
+                ✏️ Editar
+            </button>
+
+        </div>
+
+        <div class="progress">
+
+            <div
+                id="goalProgress"
+                class="progress-bar">
+            </div>
+
+        </div>
+
+        <p id="goalText">
+            R$ 0,00 de R$ 300,00
+        </p>
+
+    </section>
+
+</section>

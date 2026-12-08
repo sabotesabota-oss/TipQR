@@ -1,0 +1,126 @@
+<div class="automation-page">
+
+    <!-- Cabeçalho -->
+    <header class="automation-header">
+
+        <button class="back-button" data-route="dashboard">
+            ←
+        </button>
+
+        <h1>Confirmação automática</h1>
+
+    </header>
+
+    <!-- Explicação -->
+    <section class="automation-card">
+
+        <p class="automation-intro">
+            Quando ativado, o TipQR só marca um reconhecimento
+            como recebido de verdade quando seu banco avisar
+            que o PIX caiu — sem precisar confiar na palavra
+            de quem avaliou.
+        </p>
+
+        <label class="automation-toggle">
+
+            <input type="checkbox" id="autoConfirmToggle">
+
+            <span>Ativar confirmação automática</span>
+
+        </label>
+
+    </section>
+
+    <!-- Configuração (só aparece se ativado) -->
+    <section id="setupSection" class="automation-card" hidden>
+
+        <h3>1. Copie os dados abaixo</h3>
+
+        <div class="field-row">
+
+            <label>Link do webhook</label>
+
+            <div class="copy-row">
+
+                <input id="webhookUrl" type="text" readonly>
+
+                <button id="copyUrl" class="copy-btn">Copiar</button>
+
+            </div>
+
+        </div>
+
+        <div class="field-row">
+
+            <label>Senha (secret)</label>
+
+            <div class="copy-row">
+
+                <input id="webhookSecret" type="text" readonly>
+
+                <button id="copySecret" class="copy-btn">Copiar</button>
+
+            </div>
+
+        </div>
+
+        <button id="regenerateSecret" class="link-btn">
+            Gerar nova senha (invalida a anterior)
+        </button>
+
+        <h3>2. Configure o MacroDroid</h3>
+
+        <ol class="instructions">
+
+            <li>
+                Instale o <strong>MacroDroid</strong> (Play Store, gratuito).
+            </li>
+
+            <li>
+                Crie uma nova macro. Em <strong>Gatilho</strong>, escolha
+                "Notificação recebida" e selecione o app do seu banco.
+            </li>
+
+            <li>
+                Em <strong>Ação</strong>, escolha "Requisição Web (HTTP)".
+                Método <strong>POST</strong>, URL = o link copiado acima
+                (ele já leva sua identificação e senha dentro dele —
+                não precisa digitar mais nada na URL).
+            </li>
+
+            <li>
+                No campo de <strong>corpo/conteúdo (Body)</strong> da
+                requisição, escolha o tipo <strong>JSON</strong> e coloque
+                só o valor, trocando pelo que a notificação mostrar:
+                <pre>{"amount":"[valor extraído]"}</pre>
+                Se o MacroDroid pedir um cabeçalho
+                <strong>Content-Type</strong>, use
+                <code>application/json</code>.
+            </li>
+
+            <li>
+                Use os "Blocos de Voz/Texto" do MacroDroid pra
+                extrair só o valor da notificação (ex: usando o
+                texto entre "R$" e o próximo espaço) e colocar
+                no lugar de <code>[valor extraído]</code> acima.
+            </li>
+
+        </ol>
+
+        <h3>3. Teste</h3>
+
+        <p class="automation-hint">
+            Isso simula uma confirmação de R$ 0,01 pra testar a
+            ligação — não precisa ter nenhum reconhecimento
+            pendente de verdade.
+        </p>
+
+        <button id="testWebhook" class="btn-secondary">
+            Testar conexão
+        </button>
+
+        <p id="testResult" class="test-result"></p>
+
+    </section>
+
+</div>
