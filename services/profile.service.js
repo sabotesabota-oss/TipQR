@@ -65,15 +65,6 @@ const DEFAULT_PROFILE = {
     webhookSecret: "",
 
     /* ======================================================
-       Confirmação automática de PIX (via notificação do
-       banco + MacroDroid)
-    ====================================================== */
-
-    autoConfirmPix: false,
-
-    webhookSecret: "",
-
-    /* ======================================================
        Estatísticas
     ====================================================== */
 

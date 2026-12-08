@@ -2,6 +2,8 @@
    TipQR
    Router v2 — navegação fluida
    Fade Out -> pré-carrega em paralelo -> troca -> Fade In
+   Integrado com history.pushState/popstate para o botão
+   Voltar do Android funcionar sem fechar o app.
 ========================================================== */
 
 import SessionService from "../services/session.service.js";
@@ -21,6 +23,8 @@ TipQR.Router = {
     currentModule: null,
 
     isFirstLoad: true,
+
+    popstateBound: false,
 
     /* token único por sessão — evita recarregar HTML/CSS/JS
        do zero a cada visita à mesma tela (cache do navegador
@@ -56,6 +60,24 @@ TipQR.Router = {
 
         this.loaderBar = document.getElementById("route-loader");
 
+        if (!this.popstateBound) {
+
+            this.popstateBound = true;
+
+            window.addEventListener("popstate", event => {
+
+                const target = event.state && event.state.page;
+
+                if (target && target !== "splash" && target !== this.current) {
+
+                    this.go(target, { fromPopState: true });
+
+                }
+
+            });
+
+        }
+
         await this.go("splash");
 
     },
@@ -64,7 +86,7 @@ TipQR.Router = {
        Navegação
     ====================================================== */
 
-    async go(page) {
+    async go(page, { fromPopState = false } = {}) {
 
         if (
 
@@ -79,6 +101,8 @@ TipQR.Router = {
 
         if (this.current === page)
             return;
+
+        const previousPage = this.current;
 
         const target = page;
 
@@ -130,7 +154,23 @@ TipQR.Router = {
 
             this.current = target;
 
-            this.history.push(target);
+            if (!fromPopState) {
+
+                this.history.push(target);
+
+                if (this.isFirstLoad || previousPage === "splash") {
+
+                    window.history.replaceState({ page: target }, "");
+
+                }
+
+                else {
+
+                    window.history.pushState({ page: target }, "");
+
+                }
+
+            }
 
             this.isFirstLoad = false;
 
@@ -283,6 +323,14 @@ TipQR.Router = {
     ====================================================== */
 
     async back() {
+
+        if (window.history.length > 1) {
+
+            window.history.back();
+
+            return;
+
+        }
 
         if (this.history.length < 2)
             return;

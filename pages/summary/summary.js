@@ -4,6 +4,7 @@
 ========================================================== */
 
 import ProfileService from "../../services/profile.service.js";
+import CloudService from "../../services/cloud.service.js";
 
 const Summary = {
 
@@ -259,6 +260,8 @@ const Summary = {
         this.profile.completed = true;
 
         ProfileService.save(this.profile);
+
+        CloudService.saveCourier(this.profile);
 
         TipQR.Router.go("dashboard");
 
