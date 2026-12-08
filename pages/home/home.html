@@ -1,0 +1,122 @@
+<section class="home-page">
+
+    <div class="home-container">
+
+        <div class="hero">
+
+            <img
+                src="assets/mascot/avaliar.png"
+                alt="TipQR"
+                class="hero-image">
+
+        </div>
+
+        <div class="brand">
+
+            <img
+                src="assets/logo/logo.png"
+                alt="TipQR"
+                class="brand-logo">
+
+            <h1>TipQR</h1>
+
+            <p>Avalie • Reconheça • Recompense</p>
+
+        </div>
+
+        <div id="homeLoading" class="home-loading">
+
+            <div class="spinner"></div>
+
+            <p>Carregando avaliação...</p>
+
+        </div>
+
+        <div id="homeNotFound" class="home-not-found" hidden>
+
+            <p>😕 Não encontramos esse entregador.</p>
+
+            <p class="hint">
+                Peça pra ele gerar o QR Code de novo.
+            </p>
+
+        </div>
+
+        <div id="homeCooldown" class="home-not-found" hidden>
+
+            <p>✅ Você já avaliou este entregador agora há pouco.</p>
+
+            <p class="hint">
+                Aguarde cerca de 1 minuto para enviar uma nova avaliação.
+            </p>
+
+        </div>
+
+        <div id="homeContent" hidden>
+
+            <div class="courier-card">
+
+                <img
+                    id="courierPhoto"
+                    src="assets/images/avatar.png"
+                    alt="Foto do entregador"
+                    class="courier-photo">
+
+                <div class="courier-info">
+
+                    <strong id="courierName">Entregador TipQR</strong>
+
+                    <span id="courierMeta">—</span>
+
+                    <span id="courierRatingBadge" class="rating-badge"></span>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <h2 id="ratingTitle">
+
+                    Como foi sua experiência?
+
+                </h2>
+
+                <p>
+
+                    Sua avaliação ajuda a reconhecer um bom atendimento.
+
+                </p>
+
+                <div
+                    id="rating-stars"
+                    class="stars">
+
+                    <button class="star" data-value="1">★</button>
+
+                    <button class="star" data-value="2">★</button>
+
+                    <button class="star" data-value="3">★</button>
+
+                    <button class="star" data-value="4">★</button>
+
+                    <button class="star" data-value="5">★</button>
+
+                </div>
+
+                <button
+                    id="continueButton"
+                    class="btn-primary"
+                    disabled>
+
+                    Continuar
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>

@@ -1,0 +1,54 @@
+<div class="history-page">
+
+    <!-- Cabeçalho -->
+    <header class="history-header">
+
+        <button class="back-button" data-route="dashboard">
+            ←
+        </button>
+
+        <h1>Histórico</h1>
+
+    </header>
+
+    <!-- Resumo -->
+    <section class="history-summary">
+
+        <div class="summary-box">
+            <strong id="historyCount">0</strong>
+            <span>Avaliações</span>
+        </div>
+
+        <div class="summary-box">
+            <strong id="historyAverage">0.0</strong>
+            <span>Nota média</span>
+        </div>
+
+        <div class="summary-box">
+            <strong id="historyTotal">R$ 0,00</strong>
+            <span>Reconhecido</span>
+        </div>
+
+    </section>
+
+    <!-- Filtros -->
+    <section class="history-filters">
+
+        <button class="filter active" data-filter="all">
+            Tudo
+        </button>
+
+        <button class="filter" data-filter="tip">
+            Com PIX
+        </button>
+
+        <button class="filter" data-filter="rating">
+            Só avaliação
+        </button>
+
+    </section>
+
+    <!-- Lista -->
+    <section id="historyList" class="history-list"></section>
+
+</div>
