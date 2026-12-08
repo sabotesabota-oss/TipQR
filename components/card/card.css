@@ -1,0 +1,72 @@
+/* ==========================================================
+   TipQR
+   Card
+========================================================== */
+
+.tipqr-card{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:12px;
+
+    padding:18px;
+
+    background:var(--surface);
+
+    border-radius:18px;
+
+    box-shadow:var(--shadow-sm);
+
+    transition:.2s;
+
+}
+
+.tipqr-card:active{
+
+    transform:scale(.98);
+
+}
+
+.tipqr-card-header{
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+
+}
+
+.tipqr-card-icon{
+
+    font-size:28px;
+
+}
+
+.tipqr-card-title{
+
+    font-size:15px;
+
+    color:var(--text-secondary);
+
+}
+
+.tipqr-card-value{
+
+    font-size:28px;
+
+    font-weight:700;
+
+    color:var(--text);
+
+}
+
+.tipqr-card-footer{
+
+    font-size:13px;
+
+    color:var(--text-secondary);
+
+}

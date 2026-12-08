@@ -1,0 +1,76 @@
+/* ==========================================================
+   TipQR
+   Button
+========================================================== */
+
+.tipqr-button{
+
+    display:inline-flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    gap:8px;
+
+    border:none;
+
+    border-radius:14px;
+
+    padding:14px 18px;
+
+    font-size:15px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.tipqr-button:active{
+
+    transform:scale(.97);
+
+}
+
+.tipqr-button.primary{
+
+    background:var(--primary);
+
+    color:#fff;
+
+}
+
+.tipqr-button.secondary{
+
+    background:var(--surface);
+
+    color:var(--text);
+
+}
+
+.tipqr-button.success{
+
+    background:#16A34A;
+
+    color:#fff;
+
+}
+
+.tipqr-button.danger{
+
+    background:#DC2626;
+
+    color:#fff;
+
+}
+
+.tipqr-button:disabled{
+
+    opacity:.5;
+
+    cursor:not-allowed;
+
+}

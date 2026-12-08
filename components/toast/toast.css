@@ -1,0 +1,46 @@
+/* ==========================================================
+   TipQR
+   Toast
+========================================================== */
+
+.toast {
+
+    position: fixed;
+
+    left: 50%;
+
+    bottom: 30px;
+
+    transform: translateX(-50%) translateY(100px);
+
+    min-width: 220px;
+
+    max-width: 90%;
+
+    padding: 14px 20px;
+
+    border-radius: 14px;
+
+    background: var(--surface);
+
+    color: var(--text);
+
+    text-align: center;
+
+    box-shadow: var(--shadow-lg);
+
+    opacity: 0;
+
+    transition: .3s;
+
+    z-index: 9999;
+
+}
+
+.toast.show{
+
+    opacity:1;
+
+    transform:translateX(-50%) translateY(0);
+
+}

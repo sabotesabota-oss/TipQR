@@ -1,0 +1,60 @@
+/* ==========================================================
+   TipQR
+   Progress
+========================================================== */
+
+.tipqr-progress{
+
+    width:100%;
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:8px;
+
+}
+
+.tipqr-progress-track{
+
+    width:100%;
+
+    height:12px;
+
+    background:var(--bg-secondary);
+
+    border-radius:999px;
+
+    overflow:hidden;
+
+}
+
+.tipqr-progress-fill{
+
+    width:0;
+
+    height:100%;
+
+    border-radius:999px;
+
+    background:linear-gradient(
+        90deg,
+        var(--primary),
+        var(--accent)
+    );
+
+    transition:width .35s ease;
+
+}
+
+.tipqr-progress-label{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    font-size:.85rem;
+
+    color:var(--text-secondary);
+
+}
