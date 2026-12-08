@@ -1,0 +1,126 @@
+<section class="pixsetup-page">
+
+    <div class="pixsetup-card">
+
+        <img
+            src="assets/mascot/pix.png"
+            alt="TipQR"
+            class="pixsetup-logo">
+
+        <h1>Configure seu PIX</h1>
+
+        <p>
+            Informe como deseja receber os reconhecimentos.
+        </p>
+
+        <div class="wizard">
+
+            <div class="step active"></div>
+            <div class="line active"></div>
+
+            <div class="step active"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+            <div class="line"></div>
+
+            <div class="step"></div>
+
+        </div>
+
+        <span class="wizard-title">
+
+            Etapa 2 de 5
+
+        </span>
+
+        <div class="field">
+
+            <label>
+
+                Tipo da chave PIX
+
+            </label>
+
+            <div class="pix-types">
+
+                <button data-type="cpf">
+                    CPF
+                </button>
+
+                <button data-type="phone">
+                    Celular
+                </button>
+
+                <button data-type="email">
+                    E-mail
+                </button>
+
+                <button data-type="random">
+                    Aleatória
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="field">
+
+            <label>
+
+                Chave PIX
+
+            </label>
+
+            <input
+                id="pixKey"
+                type="text"
+                placeholder="Digite sua chave PIX">
+
+        </div>
+
+        <div
+            id="pixStatus"
+            class="pix-status">
+
+            Selecione um tipo de chave.
+
+        </div>
+
+        <button
+            id="automationLink"
+            type="button"
+            class="restore-link"
+            hidden>
+
+            ⚡ Configurar confirmação automática de PIX
+
+        </button>
+
+        <div class="actions">
+
+            <button
+                id="backStep"
+                class="secondary">
+
+                ← Voltar
+
+            </button>
+
+            <button
+                id="nextStep"
+                class="primary"
+                disabled>
+
+                Próximo →
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>

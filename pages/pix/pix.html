@@ -1,0 +1,153 @@
+<section class="pix-page">
+
+    <div class="pix-container">
+
+        <div class="hero">
+
+            <img
+                src="assets/mascot/pix.png"
+                alt="Pague com PIX"
+                class="hero-image">
+
+        </div>
+
+        <div class="brand">
+
+            <img
+                src="assets/logo/logo.png"
+                alt="TipQR"
+                class="brand-logo">
+
+            <h1>TipQR</h1>
+
+            <p>Avalie • Reconheça • Recompense</p>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Reconhecimento</h2>
+
+            <p class="description">
+
+                Você está reconhecendo um excelente atendimento.
+
+            </p>
+
+            <div class="amount">
+
+                <span>Valor do reconhecimento</span>
+
+                <strong id="pixAmount">
+                    R$ 0,00
+                </strong>
+
+            </div>
+
+            <div class="qr-area">
+
+                <img
+                    id="pixQr"
+                    src="assets/logo/logo.png"
+                    alt="QR Code PIX">
+
+            </div>
+
+            <div class="pix-code">
+
+                <textarea
+                    id="pixCode"
+                    readonly></textarea>
+
+            </div>
+
+            <button
+                id="copyPix"
+                class="btn-secondary">
+
+                Copiar código PIX
+
+            </button>
+
+            <!-- Confirmação manual (autodeclarada) -->
+            <div id="manualConfirm">
+
+                <label class="confirm-payment">
+
+                    <input
+                        type="checkbox"
+                        id="confirmCheck">
+
+                    <span>
+
+                        Confirmo que realizei o pagamento.
+
+                    </span>
+
+                </label>
+
+                <p class="pix-disclaimer">
+
+                    ℹ️ O TipQR ainda não confirma pagamentos PIX automaticamente
+                    — esta é uma confirmação de boa-fé de quem está avaliando.
+
+                </p>
+
+                <button
+                    id="confirmPix"
+                    class="btn-primary"
+                    disabled>
+
+                    Finalizar reconhecimento
+
+                </button>
+
+            </div>
+
+            <!-- Confirmação automática (entregador com automação ativada) -->
+            <div id="autoConfirm" hidden>
+
+                <p class="pix-disclaimer ok">
+
+                    ✅ Este entregador confirma pagamentos automaticamente
+                    — assim que o PIX cair, você é avisado aqui na hora.
+
+                </p>
+
+                <button
+                    id="markPaidButton"
+                    class="btn-primary">
+
+                    Já fiz o PIX
+
+                </button>
+
+            </div>
+
+            <!-- Aguardando confirmação -->
+            <div id="waitingState" class="waiting-state" hidden>
+
+                <div class="spinner"></div>
+
+                <p>Aguardando confirmação do pagamento...</p>
+
+                <p class="waiting-hint">
+                    Isso costuma levar poucos segundos.
+                </p>
+
+                <button
+                    id="manualFallback"
+                    class="link-btn"
+                    hidden>
+
+                    Já paguei — confirmar manualmente
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
