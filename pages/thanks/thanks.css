@@ -1,0 +1,119 @@
+/* ==========================================================
+   TipQR
+   Thanks
+========================================================== */
+
+.thanks-page {
+
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: var(--background);
+
+    padding: 24px;
+
+}
+
+.thanks-container {
+
+    width: 100%;
+    max-width: 430px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
+
+    gap: 22px;
+
+}
+
+.thanks-mascot {
+
+    width: 170px;
+
+    user-select: none;
+    pointer-events: none;
+
+    animation: pop .5s ease;
+
+}
+
+.thanks-container h1 {
+
+    margin: 0;
+
+    font-family: "Poppins", sans-serif;
+
+    font-size: 34px;
+
+    color: #FFFFFF;
+
+}
+
+.message {
+
+    margin: 0;
+
+    font-size: 20px;
+
+    color: #FFFFFF;
+
+    font-weight: 600;
+
+}
+
+.description {
+
+    margin: 0;
+
+    line-height: 1.7;
+
+    color: rgba(255,255,255,.75);
+
+    font-size: 16px;
+
+}
+
+.heart {
+
+    font-size: 42px;
+
+    animation: pulse 1.6s infinite;
+
+}
+
+.returning {
+
+    color: rgba(255,255,255,.55);
+
+    font-size: 15px;
+
+}
+
+@keyframes pop {
+
+    0% {
+
+        transform: scale(0);
+
+    }
+
+    80% {
+
+        transform: scale(1.12);
+
+    }
+
+    100% {
+
+        transform: scale(1);
+
+    }
+
+}

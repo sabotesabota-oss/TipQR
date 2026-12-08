@@ -1,0 +1,238 @@
+/* ==========================================================
+   TipQR
+   Summary
+========================================================== */
+
+.summary-page{
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    padding:24px;
+
+    background:var(--bg);
+
+}
+
+.summary-card{
+
+    width:100%;
+
+    max-width:430px;
+
+    background:var(--surface);
+
+    border-radius:24px;
+
+    padding:24px;
+
+    box-shadow:0 10px 30px rgba(0,0,0,.30);
+
+}
+
+.summary-logo{
+
+    height:110px; width:auto;
+
+    display:block;
+
+    margin:0 auto 20px;
+
+}
+
+.summary-card h1{
+
+    text-align:center;
+
+    margin-bottom:8px;
+
+}
+
+.summary-card p{
+
+    text-align:center;
+
+    color:var(--text-secondary);
+
+    margin-bottom:24px;
+
+}
+
+.wizard{
+
+    display:flex;
+
+    align-items:center;
+
+    margin-bottom:10px;
+
+}
+
+.step{
+
+    width:18px;
+
+    height:18px;
+
+    border-radius:50%;
+
+    background:var(--surface-light,#2E2E36);
+
+}
+
+.step.active{
+
+    background:var(--primary);
+
+}
+
+.line{
+
+    flex:1;
+
+    height:2px;
+
+    background:var(--surface-light,#2E2E36);
+
+}
+
+.line.active{
+
+    background:var(--primary);
+
+}
+
+.wizard-title{
+
+    display:block;
+
+    text-align:center;
+
+    color:var(--text-secondary);
+
+    margin-bottom:24px;
+
+}
+
+.summary-section{
+
+    background:var(--bg-secondary);
+
+    border-radius:18px;
+
+    padding:18px;
+
+    margin-bottom:18px;
+
+}
+
+.section-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:14px;
+
+}
+
+.section-header h3{
+
+    margin:0;
+
+}
+
+.section-header button{
+
+    border:none;
+
+    background:none;
+
+    color:var(--primary);
+
+    cursor:pointer;
+
+    font-weight:600;
+
+}
+
+.summary-item{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:8px 0;
+
+    border-bottom:1px solid rgba(255,255,255,.05);
+
+}
+
+.summary-item:last-child{
+
+    border-bottom:none;
+
+}
+
+.summary-label{
+
+    color:var(--text-secondary);
+
+}
+
+.summary-value{
+
+    font-weight:600;
+
+    text-align:right;
+
+}
+
+.actions{
+
+    display:flex;
+
+    gap:12px;
+
+    margin-top:24px;
+
+}
+
+.actions button{
+
+    flex:1;
+
+    height:52px;
+
+    border:none;
+
+    border-radius:16px;
+
+    cursor:pointer;
+
+}
+
+.primary{
+
+    background:var(--primary);
+
+    color:#fff;
+
+}
+
+.secondary{
+
+    background:var(--bg-secondary);
+
+    color:var(--text);
+
+}
