@@ -15,6 +15,7 @@ import "./helpers.js";
 import "./animations.js";
 import "./ui.js";
 import "./router.js";
+import CloudService from "../services/cloud.service.js";
 
 /* ==========================================================
    Inicialização
@@ -41,6 +42,8 @@ async function init() {
 
     await TipQR.Router.init();
 
+    CloudService.flushOutbox();
+
     console.log("Aplicação iniciada.");
 
 }
@@ -48,6 +51,8 @@ async function init() {
 /* ==========================================================
    Service Worker
 ========================================================== */
+
+const FLOW_PAGES_NO_RELOAD = new Set(["rating", "recognize", "pix"]);
 
 async function registerServiceWorker() {
 
@@ -69,17 +74,11 @@ async function registerServiceWorker() {
 
         console.log("✔ Service Worker registrado.");
 
-        /* Verifica se já existe uma versão nova esperando */
-
         if (registration.waiting) {
 
             registration.waiting.postMessage("SKIP_WAITING");
 
         }
-
-        /* Assim que uma nova versão for instalada, avisa ela
-           pra assumir imediatamente (sem esperar todas as abas
-           fecharem) */
 
         registration.addEventListener("updatefound", () => {
 
@@ -104,11 +103,12 @@ async function registerServiceWorker() {
 
         });
 
-        /* Recarrega automaticamente (uma única vez) quando o novo
-           Service Worker assumir o controle, garantindo que o
-           usuário nunca fique preso numa versão antiga em cache */
+        /* Recarrega apenas se o usuário não estiver no meio de
+           uma avaliação ou pagamento PIX */
 
         let refreshed = false;
+
+        let pendingReload = false;
 
         navigator.serviceWorker.addEventListener(
 
@@ -118,6 +118,14 @@ async function registerServiceWorker() {
 
                 if (refreshed) return;
 
+                if (FLOW_PAGES_NO_RELOAD.has(TipQR.Router.current)) {
+
+                    pendingReload = true;
+
+                    return;
+
+                }
+
                 refreshed = true;
 
                 window.location.reload();
@@ -126,7 +134,17 @@ async function registerServiceWorker() {
 
         );
 
-        /* Checa por atualizações periodicamente */
+        window.addEventListener("tipqr:route-changed", () => {
+
+            if (pendingReload && !refreshed && !FLOW_PAGES_NO_RELOAD.has(TipQR.Router.current)) {
+
+                refreshed = true;
+
+                window.location.reload();
+
+            }
+
+        });
 
         setInterval(() => registration.update(), 60000);
 
@@ -147,6 +165,8 @@ async function registerServiceWorker() {
 window.addEventListener("online", () => {
 
     console.log("Conectado à internet.");
+
+    CloudService.flushOutbox();
 
 });
 

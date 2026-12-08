@@ -16,12 +16,24 @@ TipQR.Config = Object.freeze({
 
         NAME: "TipQR",
 
-        VERSION: "2.2.1",
+        VERSION: "2.3.0",
 
         AUTHOR: "Nemesis",
 
         DESCRIPTION:
             "Avalie. Reconheça. Recompense."
+
+    },
+
+    /* ======================================================
+       Rede & Desacoplamento (prepara futuro APK / novo backend)
+    ====================================================== */
+
+    NETWORK: {
+
+        API_BASE: "/api",
+
+        PUBLIC_BASE_URL: ""
 
     },
 

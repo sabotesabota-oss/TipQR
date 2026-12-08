@@ -1,15 +1,11 @@
 /* ==========================================================
    TipQR
    Service Worker
-   v2 — precache do app shell + runtime cache
+   v3 — cache limpo sem query string, apenas respostas ok,
+   stale-while-revalidate para CSS/imagens e pré-cache de telas.
 ========================================================== */
 
-const VERSION = "tipqr-v14";
-
-/* ==========================================================
-   Permite que a página force esta versão a assumir o controle
-   imediatamente, sem esperar todas as abas antigas fecharem
-========================================================== */
+const VERSION = "tipqr-v16";
 
 self.addEventListener("message", event => {
 
@@ -42,6 +38,23 @@ const SHELL = [
     "./core/ui.js",
     "./core/router.js",
 
+    "./services/cloud.service.js",
+    "./services/pix.service.js",
+    "./services/profile.service.js",
+    "./services/rating.service.js",
+    "./services/reputation.service.js",
+    "./services/session.service.js",
+    "./services/storage.service.js",
+    "./services/tip.service.js",
+
+    "./pages/splash/splash.html",
+    "./pages/home/home.html",
+    "./pages/rating/rating.html",
+    "./pages/recognize/recognize.html",
+    "./pages/pix/pix.html",
+    "./pages/thanks/thanks.html",
+    "./pages/dashboard/dashboard.html",
+
     "./assets/logo/logo.png",
     "./assets/logo/icon-192.png",
     "./assets/logo/icon-512.png",
@@ -55,11 +68,6 @@ const SHELL = [
     "./assets/mascot/dashboard.png"
 
 ];
-
-/* ==========================================================
-   Instalação — precache do essencial (não falha o SW inteiro
-   se algum arquivo individual não puder ser buscado)
-========================================================== */
 
 self.addEventListener("install", event => {
 
@@ -87,10 +95,6 @@ self.addEventListener("install", event => {
 
 });
 
-/* ==========================================================
-   Ativação — remove caches antigos
-========================================================== */
-
 self.addEventListener("activate", event => {
 
     event.waitUntil(
@@ -101,9 +105,9 @@ self.addEventListener("activate", event => {
 
                 keys
 
-                .filter(key => key !== VERSION)
+                    .filter(key => key !== VERSION)
 
-                .map(key => caches.delete(key))
+                    .map(key => caches.delete(key))
 
             )
 
@@ -113,31 +117,38 @@ self.addEventListener("activate", event => {
 
 });
 
-/* ==========================================================
-   Fetch — network-first para navegação/HTML/JS (sempre pega
-   a versão mais nova quando online), cache-first para o resto
-   (CSS, imagens, fontes), com fallback offline em ambos os casos
-========================================================== */
+/* Normaliza a chave de cache sem query string (?timestamp) */
+
+function cacheKeyFor(request) {
+
+    const url = new URL(request.url);
+
+    return `${url.origin}${url.pathname}`;
+
+}
 
 self.addEventListener("fetch", event => {
 
     const request = event.request;
 
     if (request.method !== "GET") {
+
         return;
+
     }
 
     const url = new URL(request.url);
 
     if (url.origin !== location.origin) {
+
         return;
+
     }
 
-    /* chamadas de API nunca passam pelo cache — sempre rede,
-       sempre dado fresco (avaliações, perfil, etc) */
-
     if (url.pathname.startsWith("/api/")) {
+
         return;
+
     }
 
     const isCode =
@@ -149,9 +160,11 @@ self.addEventListener("fetch", event => {
 
         event.respondWith(networkFirst(request));
 
-    } else {
+    }
 
-        event.respondWith(cacheFirst(request));
+    else {
+
+        event.respondWith(staleWhileRevalidate(request));
 
     }
 
@@ -159,13 +172,19 @@ self.addEventListener("fetch", event => {
 
 async function networkFirst(request) {
 
+    const key = cacheKeyFor(request);
+
     try {
 
         const response = await fetch(request);
 
-        const cache = await caches.open(VERSION);
+        if (response && response.ok) {
 
-        cache.put(request, response.clone());
+            const cache = await caches.open(VERSION);
+
+            cache.put(key, response.clone());
+
+        }
 
         return response;
 
@@ -173,7 +192,7 @@ async function networkFirst(request) {
 
     catch (error) {
 
-        const cached = await caches.match(request);
+        const cached = await caches.match(key);
 
         return cached || caches.match("./index.html");
 
@@ -181,30 +200,30 @@ async function networkFirst(request) {
 
 }
 
-async function cacheFirst(request) {
+async function staleWhileRevalidate(request) {
 
-    const cached = await caches.match(request);
+    const key = cacheKeyFor(request);
 
-    if (cached) {
-        return cached;
-    }
+    const cache = await caches.open(VERSION);
 
-    try {
+    const cached = await cache.match(key);
 
-        const response = await fetch(request);
+    const fetchPromise = fetch(request)
 
-        const cache = await caches.open(VERSION);
+        .then(response => {
 
-        cache.put(request, response.clone());
+            if (response && response.ok) {
 
-        return response;
+                cache.put(key, response.clone());
 
-    }
+            }
 
-    catch (error) {
+            return response;
 
-        return cached;
+        })
 
-    }
+        .catch(() => cached);
+
+    return cached || fetchPromise;
 
 }

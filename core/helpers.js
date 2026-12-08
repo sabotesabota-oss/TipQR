@@ -41,6 +41,37 @@ TipQR.Helpers = {
 
     },
 
+    escapeHtml(str) {
+
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+
+    },
+
+    clampStars(n) {
+
+        const num = Math.round(Number(n) || 0);
+
+        return Math.min(5, Math.max(0, num));
+
+    },
+
+    uuid() {
+
+        if (window.crypto && crypto.randomUUID) {
+
+            return crypto.randomUUID();
+
+        }
+
+        return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+    },
+
     delay(ms) {
 
         return new Promise(resolve => {
