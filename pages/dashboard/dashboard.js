@@ -11,6 +11,8 @@ import CloudService from "../../services/cloud.service.js";
 
 const POLL_MS = 25000;
 
+const KNOWN_TIPS_KEY = "tipqr_known_confirmed_tips";
+
 const Dashboard = {
 
     profile: null,
@@ -31,6 +33,8 @@ const Dashboard = {
 
         this.renderAll();
 
+        this.setupNotificationsButton();
+
         this.bindEvents();
 
         this.animateEntrance();
@@ -38,6 +42,48 @@ const Dashboard = {
         await this.refreshFromCloud();
 
         this.startPolling();
+
+    },
+
+    setupNotificationsButton() {
+
+        const btn = document.getElementById("enableNotifications");
+
+        if (!btn || !("Notification" in window)) return;
+
+        if (Notification.permission === "default") {
+
+            btn.hidden = false;
+
+            btn.addEventListener("click", async () => {
+
+                try {
+
+                    const perm = await Notification.requestPermission();
+
+                    if (perm === "granted") {
+
+                        btn.hidden = true;
+
+                        TipQR.UI.showToast("🔔 Avisos de PIX ativados!");
+
+                        this.playChime();
+
+                    }
+
+                    else if (perm === "denied") {
+
+                        btn.hidden = true;
+
+                    }
+
+                }
+
+                catch {}
+
+            });
+
+        }
 
     },
 
@@ -58,6 +104,8 @@ const Dashboard = {
 
             this.tips = cloud.tips || [];
 
+            this.checkNewlyConfirmedTips(this.tips);
+
             this.renderProfile();
 
             this.renderStats();
@@ -67,6 +115,161 @@ const Dashboard = {
             this.renderActivity();
 
         }
+
+    },
+
+    /* ======================================================
+       Detecta PIX recém-confirmados e dispara alerta visual,
+       som curto, vibração e notificação do navegador
+    ====================================================== */
+
+    checkNewlyConfirmedTips(tips) {
+
+        const confirmed = (tips || []).filter(
+
+            item => (item.status || "confirmed") === "confirmed"
+
+        );
+
+        const rawKnown = localStorage.getItem(KNOWN_TIPS_KEY);
+
+        const ids = confirmed.map(item => String(item.uid || item.date));
+
+        if (rawKnown === null) {
+
+            try {
+
+                localStorage.setItem(KNOWN_TIPS_KEY, JSON.stringify(ids.slice(-100)));
+
+            }
+
+            catch {}
+
+            return;
+
+        }
+
+        let knownSet;
+
+        try {
+
+            knownSet = new Set(JSON.parse(rawKnown));
+
+        }
+
+        catch {
+
+            knownSet = new Set();
+
+        }
+
+        const fresh = confirmed.filter(
+
+            item => !knownSet.has(String(item.uid || item.date))
+
+        );
+
+        if (fresh.length > 0) {
+
+            try {
+
+                localStorage.setItem(KNOWN_TIPS_KEY, JSON.stringify(ids.slice(-100)));
+
+            }
+
+            catch {}
+
+            const latest = fresh[fresh.length - 1];
+
+            this.notifyConfirmedTip(latest, fresh.length);
+
+        }
+
+    },
+
+    notifyConfirmedTip(tip, count = 1) {
+
+        const valueText = this.formatMoney(tip.amount);
+
+        const message = count > 1
+            ? `💰 ${count} novos PIX confirmados! Último: ${valueText}`
+            : `💰 PIX de ${valueText} confirmado!`;
+
+        TipQR.UI.showToast(message);
+
+        TipQR.Helpers.vibrate([120, 60, 120]);
+
+        this.playChime();
+
+        const tipsCard = document.getElementById("tipsCard");
+
+        if (tipsCard && window.TipQR?.Animations) {
+
+            TipQR.Animations.pop(tipsCard);
+
+        }
+
+        if ("Notification" in window && Notification.permission === "granted") {
+
+            try {
+
+                new Notification("TipQR • PIX confirmado!", {
+
+                    body: count > 1
+                        ? `Você recebeu ${count} novos reconhecimentos via PIX.`
+                        : `Você recebeu ${valueText} via PIX.`,
+                    icon: "assets/logo/icon-192.png",
+                    tag: `tipqr-pix-${tip.uid || tip.date}`
+
+                });
+
+            }
+
+            catch {}
+
+        }
+
+    },
+
+    playChime() {
+
+        try {
+
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioCtx) return;
+
+            const ctx = new AudioCtx();
+
+            const now = ctx.currentTime;
+
+            [587.33, 880].forEach((freq, idx) => {
+
+                const osc = ctx.createOscillator();
+
+                const gain = ctx.createGain();
+
+                osc.type = "sine";
+
+                osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+                gain.gain.setValueAtTime(0.08, now + idx * 0.11);
+
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.25);
+
+                osc.connect(gain);
+
+                gain.connect(ctx.destination);
+
+                osc.start(now + idx * 0.11);
+
+                osc.stop(now + idx * 0.11 + 0.26);
+
+            });
+
+        }
+
+        catch {}
 
     },
 

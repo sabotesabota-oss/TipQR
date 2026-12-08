@@ -3,10 +3,6 @@
    Dashboard
 ========================================================== */
 
-/* ==========================================================
-   Layout
-========================================================== */
-
 .dashboard {
     display: flex;
     flex-direction: column;
@@ -83,6 +79,17 @@
     background: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: .8rem;
+    font-weight: 600;
+}
+
+.notify-pill {
+    margin-top: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(0, 200, 83, .14);
+    border: 1px solid rgba(0, 200, 83, .35);
+    color: var(--primary);
+    font-size: .78rem;
     font-weight: 600;
 }
 
