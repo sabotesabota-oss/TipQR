@@ -16,18 +16,19 @@ const Summary = {
 
     rewardSummary: null,
 
+    recoverySummary: null,
+
     init() {
 
         this.profile = ProfileService.get();
 
-        this.profileSummary =
-            document.getElementById("profileSummary");
+        this.profileSummary = document.getElementById("profileSummary");
 
-        this.pixSummary =
-            document.getElementById("pixSummary");
+        this.pixSummary = document.getElementById("pixSummary");
 
-        this.rewardSummary =
-            document.getElementById("rewardSummary");
+        this.rewardSummary = document.getElementById("rewardSummary");
+
+        this.recoverySummary = document.getElementById("recoverySummary");
 
         this.render();
 
@@ -42,6 +43,8 @@ const Summary = {
         this.renderPix();
 
         this.renderRewards();
+
+        this.renderRecovery();
 
     },
 
@@ -95,19 +98,13 @@ const Summary = {
 
         const esc = TipQR.Helpers.escapeHtml;
 
-        const key = this.maskPixKey(
-            this.profile.pixKey || ""
-        );
+        const key = this.maskPixKey(this.profile.pixKey || "");
 
         this.pixSummary.innerHTML = `
 
             <div class="summary-item">
 
-                <span class="summary-label">
-
-                    Tipo
-
-                </span>
+                <span class="summary-label">Tipo</span>
 
                 <span class="summary-value">
 
@@ -119,11 +116,7 @@ const Summary = {
 
             <div class="summary-item">
 
-                <span class="summary-label">
-
-                    Chave
-
-                </span>
+                <span class="summary-label">Chave</span>
 
                 <span class="summary-value">
 
@@ -149,17 +142,11 @@ const Summary = {
 
                 <div class="summary-item">
 
-                    <span>
-
-                        ${"⭐".repeat(i)}
-
-                    </span>
+                    <span>${"⭐".repeat(i)}</span>
 
                     <span class="summary-value">
 
-                        R$ ${(rewards[i] || 0)
-                            .toFixed(2)
-                            .replace(".", ",")}
+                        R$ ${(rewards[i] || 0).toFixed(2).replace(".", ",")}
 
                     </span>
 
@@ -168,6 +155,34 @@ const Summary = {
             `;
 
         }
+
+    },
+
+    renderRecovery() {
+
+        if (!this.recoverySummary) return;
+
+        const esc = TipQR.Helpers.escapeHtml;
+
+        this.recoverySummary.innerHTML = `
+
+            <div class="summary-item">
+
+                <span class="summary-label">Seu código</span>
+
+                <span class="summary-value">${esc(this.profile.publicId || this.profile.id || "-")}</span>
+
+            </div>
+
+            <div class="summary-item">
+
+                <span class="summary-label">Chave secreta</span>
+
+                <span class="summary-value">${esc(this.profile.recoveryCode || "-")}</span>
+
+            </div>
+
+        `;
 
     },
 
@@ -181,65 +196,61 @@ const Summary = {
 
         }
 
-        return key.substring(0, 3)
-
-            + "••••••"
-
-            + key.substring(key.length - 3);
+        return key.substring(0, 3) + "••••••" + key.substring(key.length - 3);
 
     },
 
     bindEvents() {
 
-        document
+        document.getElementById("editProfile").addEventListener("click", () => {
 
-            .getElementById("editProfile")
+            TipQR.Router.go("register");
 
-            .addEventListener("click", () => {
+        });
 
-                TipQR.Router.go("register");
+        document.getElementById("editPix").addEventListener("click", () => {
 
-            });
+            TipQR.Router.go("pixsetup");
 
-        document
+        });
 
-            .getElementById("editPix")
+        document.getElementById("editRewards").addEventListener("click", () => {
 
-            .addEventListener("click", () => {
+            TipQR.Router.go("rewardsetup");
 
-                TipQR.Router.go("pixsetup");
+        });
 
-            });
+        document.getElementById("copyRecovery")?.addEventListener("click", async () => {
 
-        document
+            const text = `TipQR ID: ${this.profile.publicId || this.profile.id} | Chave: ${this.profile.recoveryCode}`;
 
-            .getElementById("editRewards")
+            try {
 
-            .addEventListener("click", () => {
+                await navigator.clipboard.writeText(text);
 
-                TipQR.Router.go("rewardsetup");
+                TipQR.UI.showToast("🔑 Chave de recuperação copiada!");
 
-            });
+            }
 
-        document
+            catch {
 
-            .getElementById("backStep")
+                TipQR.UI.showToast(text);
 
-            .addEventListener("click", () => {
+            }
 
-                TipQR.Router.go("rewardsetup");
+        });
 
-            });
+        document.getElementById("backStep").addEventListener("click", () => {
 
-        document
+            TipQR.Router.go("rewardsetup");
 
-            .getElementById("finishRegister")
+        });
 
-            .addEventListener("click", () => {
+        document.getElementById("finishRegister").addEventListener("click", () => {
 
-                this.finish();
+            this.finish();
 
-            });
+        });
 
     },
 

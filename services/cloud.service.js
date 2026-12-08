@@ -134,10 +134,6 @@ const CloudService = {
 
     },
 
-    /* ======================================================
-       Fila de reenvio (outbox) no localStorage
-    ====================================================== */
-
     getOutbox() {
 
         try {
@@ -205,29 +201,57 @@ const CloudService = {
 
     },
 
-    /* ======================================================
-       Teste simples de conexão
-    ====================================================== */
-
     ping() {
 
         return this.request("/ping");
 
     },
 
-    /* ======================================================
-       Perfil do entregador
-    ====================================================== */
+    async saveCourier(profile) {
 
-    saveCourier(profile) {
-
-        return this.request("/courier-save", {
+        const res = await this.request("/courier-save", {
 
             method: "POST",
             headers: this.authHeaders(profile?.authToken),
             body: JSON.stringify(profile)
 
         });
+
+        if (res && res.ok && profile) {
+
+            let changed = false;
+
+            if (res.publicId && profile.publicId !== res.publicId) {
+
+                profile.publicId = res.publicId;
+
+                changed = true;
+
+            }
+
+            if (res.photo && profile.photo !== res.photo) {
+
+                profile.photo = res.photo;
+
+                changed = true;
+
+            }
+
+            if (changed) {
+
+                try {
+
+                    localStorage.setItem("tipqr_profile", JSON.stringify(profile));
+
+                }
+
+                catch {}
+
+            }
+
+        }
+
+        return res;
 
     },
 
@@ -241,10 +265,6 @@ const CloudService = {
         );
 
     },
-
-    /* ======================================================
-       Avaliações e reconhecimentos
-    ====================================================== */
 
     async submitRating(id, stars, date = null, clientEventId = null) {
 
@@ -287,10 +307,6 @@ const CloudService = {
         return res;
 
     },
-
-    /* ======================================================
-       Confirmação automática de PIX
-    ====================================================== */
 
     checkPixStatus(id, date) {
 

@@ -1,28 +1,25 @@
 /* ==========================================================
    TipQR
-   storage.js
+   storage.js (delegando com segurança para localStorage)
 ========================================================== */
 
 window.TipQR = window.TipQR || {};
 
 TipQR.Storage = {
 
-    /* Salvar */
-
     set(key, value) {
 
         try {
 
-            localStorage.setItem(
-                key,
-                JSON.stringify(value)
-            );
+            localStorage.setItem(key, JSON.stringify(value));
 
             return true;
 
-        } catch (error) {
+        }
 
-            console.error(error);
+        catch (error) {
+
+            console.error("Storage set erro:", error);
 
             return false;
 
@@ -30,21 +27,19 @@ TipQR.Storage = {
 
     },
 
-    /* Ler */
-
     get(key, defaultValue = null) {
 
         try {
 
             const value = localStorage.getItem(key);
 
-            return value
-                ? JSON.parse(value)
-                : defaultValue;
+            return value !== null ? JSON.parse(value) : defaultValue;
 
-        } catch (error) {
+        }
 
-            console.error(error);
+        catch (error) {
+
+            console.error("Storage get erro:", error);
 
             return defaultValue;
 
@@ -52,27 +47,43 @@ TipQR.Storage = {
 
     },
 
-    /* Remover */
-
     remove(key) {
 
-        localStorage.removeItem(key);
+        try {
+
+            localStorage.removeItem(key);
+
+        }
+
+        catch {}
 
     },
-
-    /* Limpar */
 
     clear() {
 
-        localStorage.clear();
+        try {
+
+            localStorage.clear();
+
+        }
+
+        catch {}
 
     },
 
-    /* Verificar */
-
     has(key) {
 
-        return localStorage.getItem(key) !== null;
+        try {
+
+            return localStorage.getItem(key) !== null;
+
+        }
+
+        catch {
+
+            return false;
+
+        }
 
     }
 

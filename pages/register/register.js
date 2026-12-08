@@ -28,10 +28,6 @@ const Register = {
 
     editMode: false,
 
-    /* ======================================================
-       Inicialização
-    ====================================================== */
-
     init() {
 
         this.profile = ProfileService.get();
@@ -50,11 +46,7 @@ const Register = {
 
         this.photoPreview = document.getElementById("photoPreview");
 
-        this.vehicleButtons = document.querySelectorAll(
-
-            ".vehicles button"
-
-        );
+        this.vehicleButtons = document.querySelectorAll(".vehicles button");
 
         this.applyEditMode();
 
@@ -66,11 +58,6 @@ const Register = {
 
     },
 
-    /* ======================================================
-       No modo edição (perfil já cadastrado), esta tela só
-       altera os dados — não continua o assistente de cadastro
-    ====================================================== */
-
     applyEditMode() {
 
         if (!this.editMode) return;
@@ -79,17 +66,17 @@ const Register = {
 
         const wizardTitle = document.querySelector(".wizard-title");
 
+        const goRestore = document.getElementById("goRestore");
+
         if (wizard) wizard.style.display = "none";
 
         if (wizardTitle) wizardTitle.textContent = "Editando perfil";
 
+        if (goRestore) goRestore.style.display = "none";
+
         this.nextButton.textContent = "Salvar alterações";
 
     },
-
-    /* ======================================================
-       Carregar Perfil
-    ====================================================== */
 
     loadProfile() {
 
@@ -110,7 +97,6 @@ const Register = {
             button.classList.toggle(
 
                 "active",
-
                 button.dataset.vehicle === this.vehicle
 
             );
@@ -119,37 +105,17 @@ const Register = {
 
     },
 
-    /* ======================================================
-       Eventos
-    ====================================================== */
-
     bindEvents() {
 
-        this.nameInput.addEventListener(
+        this.nameInput.addEventListener("input", () => this.validate());
 
-            "input",
-
-            () => this.validate()
-
-        );
-
-        this.cityInput.addEventListener(
-
-            "input",
-
-            () => this.validate()
-
-        );
+        this.cityInput.addEventListener("input", () => this.validate());
 
         this.vehicleButtons.forEach(button => {
 
             button.addEventListener("click", () => {
 
-                this.vehicleButtons.forEach(btn => {
-
-                    btn.classList.remove("active");
-
-                });
+                this.vehicleButtons.forEach(btn => btn.classList.remove("active"));
 
                 button.classList.add("active");
 
@@ -179,6 +145,12 @@ const Register = {
 
         });
 
+        document.getElementById("goRestore")?.addEventListener("click", () => {
+
+            TipQR.Router.go("restore");
+
+        });
+
         this.nextButton.addEventListener("click", () => {
 
             this.save();
@@ -186,10 +158,6 @@ const Register = {
         });
 
     },
-
-    /* ======================================================
-       Foto de perfil
-    ====================================================== */
 
     handlePhoto(file) {
 
@@ -217,7 +185,7 @@ const Register = {
 
     },
 
-    resizePhoto(image, size = 320) {
+    resizePhoto(image, size = 160) {
 
         const canvas = document.createElement("canvas");
 
@@ -227,13 +195,7 @@ const Register = {
 
         const ctx = canvas.getContext("2d");
 
-        const scale = Math.max(
-
-            size / image.width,
-
-            size / image.height
-
-        );
+        const scale = Math.max(size / image.width, size / image.height);
 
         const width = image.width * scale;
 
@@ -242,18 +204,14 @@ const Register = {
         ctx.drawImage(
 
             image,
-
             (size - width) / 2,
-
             (size - height) / 2,
-
             width,
-
             height
 
         );
 
-        return canvas.toDataURL("image/jpeg", 0.85);
+        return canvas.toDataURL("image/jpeg", 0.82);
 
     },
 
@@ -269,47 +227,26 @@ const Register = {
 
     },
 
-    /* ======================================================
-       Validação
-    ====================================================== */
-
     validate() {
 
         const valid =
-
             this.nameInput.value.trim() !== "" &&
-
             this.cityInput.value.trim() !== "" &&
-
             this.vehicle !== "";
 
         this.nextButton.disabled = !valid;
 
     },
 
-    /* ======================================================
-       Salvar
-    ====================================================== */
-
     save() {
 
-        this.profile.name =
+        this.profile.name = this.nameInput.value.trim();
 
-            this.nameInput.value.trim();
+        this.profile.city = this.cityInput.value.trim();
 
-        this.profile.city =
+        this.profile.vehicle = this.vehicle;
 
-            this.cityInput.value.trim();
-
-        this.profile.vehicle =
-
-            this.vehicle;
-
-        ProfileService.save(
-
-            this.profile
-
-        );
+        ProfileService.save(this.profile);
 
         CloudService.saveCourier(this.profile);
 
@@ -326,10 +263,6 @@ const Register = {
         TipQR.Router.go("pixsetup");
 
     },
-
-    /* ======================================================
-       Limpeza
-    ====================================================== */
 
     destroy() {
 
