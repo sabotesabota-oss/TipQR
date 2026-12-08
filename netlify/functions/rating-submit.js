@@ -1,17 +1,17 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Registra uma avaliação de serviço para um entregador.
-   Retorna a data do registro, usada depois para marcar a
-   avaliação como "com gorjeta" caso o cliente confirme um PIX.
+   Registra ou atualiza uma avaliação (1 a 5 estrelas).
+   Valida entrada no servidor e usa blobs individuais atômicos.
 ========================================================== */
 
-import { getStore } from "@netlify/blobs";
+import { json, fail, isValidId } from "../lib/http.js";
+import { addRating, updateRatingStars } from "../lib/repo.js";
 
 export default async (req) => {
 
     if (req.method !== "POST") {
 
-        return new Response("Método não permitido", { status: 405 });
+        return fail("Método não permitido", 405);
 
     }
 
@@ -19,66 +19,43 @@ export default async (req) => {
 
         const body = await req.json();
 
-        const { id, stars, date } = body;
+        const { id, stars, date, clientEventId } = body || {};
 
-        if (!id || !stars) {
+        if (!isValidId(id)) {
 
-            return new Response(
-
-                JSON.stringify({ error: "id e stars são obrigatórios" }),
-                { status: 400, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("id inválido", 400);
 
         }
 
-        const store = getStore("tipqr", { consistency: "strong" });
+        const numStars = Number(stars);
 
-        const ratings = (await store.get(`ratings:${id}`, { type: "json" })) || [];
+        if (!Number.isInteger(numStars) || numStars < 1 || numStars > 5) {
 
-        /* se veio uma data existente, atualiza a avaliação (o
-           cliente mudou de ideia sobre as estrelas antes de sair
-           da tela) em vez de criar uma nova */
+            return fail("stars deve ser um inteiro entre 1 e 5", 400);
+
+        }
 
         if (date) {
 
-            const existing = ratings.find(item => item.date === Number(date));
+            const updated = await updateRatingStars(id, date, numStars);
 
-            if (existing) {
+            if (updated) {
 
-                existing.stars = Number(stars);
-
-                await store.setJSON(`ratings:${id}`, ratings);
-
-                return new Response(
-
-                    JSON.stringify({ ok: true, date: existing.date }),
-                    { headers: { "Content-Type": "application/json" } }
-
-                );
+                return json({ ok: true, date: updated.date });
 
             }
 
         }
 
-        const entry = {
+        const result = await addRating(id, numStars, clientEventId || null);
 
-            stars: Number(stars),
-            date: Date.now(),
-            tipped: false
+        if (result.duplicate) {
 
-        };
+            return json({ ok: true, duplicate: true });
 
-        ratings.push(entry);
+        }
 
-        await store.setJSON(`ratings:${id}`, ratings);
-
-        return new Response(
-
-            JSON.stringify({ ok: true, date: entry.date }),
-            { headers: { "Content-Type": "application/json" } }
-
-        );
+        return json({ ok: true, date: result.entry.date });
 
     }
 
@@ -86,17 +63,7 @@ export default async (req) => {
 
         console.error("rating-submit falhou:", error);
 
-        return new Response(
-
-            JSON.stringify({
-
-                error: "Falha ao registrar avaliação",
-                detail: String(error && error.message || error)
-
-            }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("Falha ao registrar avaliação", 500, error && error.message);
 
     }
 

@@ -1,16 +1,16 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Webhook de confirmação automática de PIX.
-
-   Recebido pelo app automatizador (ex: MacroDroid) no celular
-   do entregador, quando ele lê a notificação do banco. Casa o
-   valor recebido com o reconhecimento pendente mais antigo do
-   mesmo valor, dentro de uma janela de tempo, e confirma.
+   Webhook v2 de confirmação automática de PIX:
+   - timingSafeEqual na comparação do secret
+   - aceita secret via header x-webhook-secret ou query/body
+   - idempotência por valor + minuto + id
+   - se houver mais de 1 candidato igual em 30 min, não chuta
 ========================================================== */
 
-import { getStore } from "@netlify/blobs";
+import { json, fail, timingSafeEqualStr, isValidId } from "../lib/http.js";
+import { getProfile, listTips, confirmTipByDate, claimIdempotency } from "../lib/repo.js";
 
-const WINDOW_MS = 30 * 60 * 1000; // 30 minutos
+const WINDOW_MS = 30 * 60 * 1000;
 
 function normalizeAmount(raw) {
 
@@ -45,17 +45,13 @@ export default async (req) => {
 
     if (req.method !== "POST") {
 
-        return new Response("Método não permitido", { status: 405 });
+        return fail("Método não permitido", 405);
 
     }
 
     try {
 
         const url = new URL(req.url);
-
-        /* aceita id/secret/amount tanto na URL (mais fácil de
-           configurar no MacroDroid — já vem prontos no link
-           copiado) quanto no corpo da requisição */
 
         let body = {};
 
@@ -73,78 +69,68 @@ export default async (req) => {
 
         const id = url.searchParams.get("id") || body.id;
 
-        const secret = url.searchParams.get("secret") || body.secret;
+        const secret =
+            req.headers.get("x-webhook-secret") ||
+            url.searchParams.get("secret") ||
+            body.secret;
 
         const amount = body.amount ?? url.searchParams.get("amount");
 
-        const test =
+        const test = body.test || url.searchParams.get("test") === "1";
 
-            body.test || url.searchParams.get("test") === "1";
+        if (!isValidId(id) || !secret) {
 
-        if (!id || !secret) {
-
-            return new Response(
-
-                JSON.stringify({
-
-                    error: "id e secret são obrigatórios"
-
-                }),
-                { status: 400, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("id e secret são obrigatórios", 400);
 
         }
 
-        const store = getStore("tipqr", { consistency: "strong" });
-
-        const profile = await store.get(`profile:${id}`, { type: "json" });
+        const profile = await getProfile(id);
 
         if (
 
             !profile ||
             !profile.webhookSecret ||
-            profile.webhookSecret !== secret
+            !timingSafeEqualStr(secret, profile.webhookSecret)
 
         ) {
 
-            return new Response(
-
-                JSON.stringify({ error: "não autorizado" }),
-                { status: 401, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("não autorizado", 401);
 
         }
 
-        /* modo de teste — só confirma que o link e a senha
-           estão corretos, sem mexer em nenhum reconhecimento */
-
         if (test) {
 
-            return new Response(
-
-                JSON.stringify({ ok: true, test: true }),
-                { headers: { "Content-Type": "application/json" } }
-
-            );
+            return json({ ok: true, test: true });
 
         }
 
         if (amount === undefined) {
 
-            return new Response(
-
-                JSON.stringify({ error: "amount é obrigatório" }),
-                { status: 400, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("amount é obrigatório", 400);
 
         }
 
         const normalized = normalizeAmount(amount);
 
-        const tips = (await store.get(`tips:${id}`, { type: "json" })) || [];
+        const cents = Math.round(normalized * 100);
+
+        if (cents <= 0) {
+
+            return fail("amount inválido", 400);
+
+        }
+
+        const minuteBucket = Math.floor(Date.now() / 60000);
+
+        const fresh = await claimIdempotency(`wh:${id}:${minuteBucket}:${cents}`);
+
+        if (!fresh) {
+
+            return json({ ok: true, matched: false, duplicate: true });
+
+        }
+
+        const tips = await listTips(id);
 
         const now = Date.now();
 
@@ -152,12 +138,7 @@ export default async (req) => {
 
             .filter(item => item.status === "pending")
 
-            .filter(item =>
-
-                Math.round(Number(item.amount) * 100) ===
-                Math.round(normalized * 100)
-
-            )
+            .filter(item => Math.round(Number(item.amount) * 100) === cents)
 
             .filter(item => (now - item.date) < WINDOW_MS)
 
@@ -165,63 +146,41 @@ export default async (req) => {
 
         if (candidates.length === 0) {
 
-            return new Response(
+            return json({
 
-                JSON.stringify({
+                ok: true,
+                matched: false,
+                message: "Nenhum reconhecimento pendente com esse valor."
 
-                    ok: true,
-                    matched: false,
-                    message: "Nenhum reconhecimento pendente com esse valor."
+            });
 
-                }),
-                { headers: { "Content-Type": "application/json" } }
+        }
 
-            );
+        if (candidates.length > 1) {
+
+            return json({
+
+                ok: true,
+                matched: false,
+                ambiguous: true,
+                message: "Mais de um reconhecimento pendente com o mesmo valor — confirme manualmente."
+
+            });
 
         }
 
         const match = candidates[0];
 
-        match.status = "confirmed";
+        await confirmTipByDate(id, match.date, "webhook");
 
-        match.confirmedAt = now;
+        return json({
 
-        await store.setJSON(`tips:${id}`, tips);
+            ok: true,
+            matched: true,
+            date: match.date,
+            amount: match.amount
 
-        if (match.ratingDate) {
-
-            const ratings =
-                (await store.get(`ratings:${id}`, { type: "json" })) || [];
-
-            const rating = ratings.find(
-
-                item => item.date === match.ratingDate
-
-            );
-
-            if (rating) {
-
-                rating.tipped = true;
-
-                await store.setJSON(`ratings:${id}`, ratings);
-
-            }
-
-        }
-
-        return new Response(
-
-            JSON.stringify({
-
-                ok: true,
-                matched: true,
-                date: match.date,
-                amount: match.amount
-
-            }),
-            { headers: { "Content-Type": "application/json" } }
-
-        );
+        });
 
     }
 
@@ -229,17 +188,7 @@ export default async (req) => {
 
         console.error("pix-webhook falhou:", error);
 
-        return new Response(
-
-            JSON.stringify({
-
-                error: "Falha no webhook",
-                detail: String(error && error.message || error)
-
-            }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("Falha no webhook", 500, error && error.message);
 
     }
 

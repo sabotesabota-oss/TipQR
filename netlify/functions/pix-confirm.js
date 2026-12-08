@@ -1,17 +1,16 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Confirma manualmente um reconhecimento pendente específico
-   — usado como alternativa quando a confirmação automática
-   (webhook) demora ou não está configurada.
+   Confirma manualmente um reconhecimento pendente.
 ========================================================== */
 
-import { getStore } from "@netlify/blobs";
+import { json, fail, getBearer, sha256, timingSafeEqualStr, isValidId } from "../lib/http.js";
+import { getProfile, confirmTipByDate } from "../lib/repo.js";
 
 export default async (req) => {
 
     if (req.method !== "POST") {
 
-        return new Response("Método não permitido", { status: 405 });
+        return fail("Método não permitido", 405);
 
     }
 
@@ -19,69 +18,43 @@ export default async (req) => {
 
         const body = await req.json();
 
-        const { id, date } = body;
+        const { id, date } = body || {};
 
-        if (!id || !date) {
+        if (!isValidId(id) || !date) {
 
-            return new Response(
-
-                JSON.stringify({ error: "id e date são obrigatórios" }),
-                { status: 400, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("id e date são obrigatórios", 400);
 
         }
 
-        const store = getStore("tipqr", { consistency: "strong" });
+        const profile = await getProfile(id);
 
-        const tips = (await store.get(`tips:${id}`, { type: "json" })) || [];
+        if (!profile) {
 
-        const entry = tips.find(item => item.date === Number(date));
-
-        if (!entry) {
-
-            return new Response(
-
-                JSON.stringify({ error: "reconhecimento não encontrado" }),
-                { status: 404, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("entregador não encontrado", 404);
 
         }
 
-        entry.status = "confirmed";
+        if (profile.ownerTokenHash) {
 
-        entry.confirmedAt = Date.now();
+            const token = getBearer(req);
 
-        await store.setJSON(`tips:${id}`, tips);
+            if (!token || !timingSafeEqualStr(sha256(token), profile.ownerTokenHash)) {
 
-        if (entry.ratingDate) {
-
-            const ratings =
-                (await store.get(`ratings:${id}`, { type: "json" })) || [];
-
-            const rating = ratings.find(
-
-                item => item.date === entry.ratingDate
-
-            );
-
-            if (rating) {
-
-                rating.tipped = true;
-
-                await store.setJSON(`ratings:${id}`, ratings);
+                return fail("não autorizado", 401);
 
             }
 
         }
 
-        return new Response(
+        const updated = await confirmTipByDate(id, date, "manual");
 
-            JSON.stringify({ ok: true }),
-            { headers: { "Content-Type": "application/json" } }
+        if (!updated) {
 
-        );
+            return fail("reconhecimento não encontrado", 404);
+
+        }
+
+        return json({ ok: true });
 
     }
 
@@ -89,17 +62,7 @@ export default async (req) => {
 
         console.error("pix-confirm falhou:", error);
 
-        return new Response(
-
-            JSON.stringify({
-
-                error: "Falha ao confirmar",
-                detail: String(error && error.message || error)
-
-            }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("Falha ao confirmar", 500, error && error.message);
 
     }
 

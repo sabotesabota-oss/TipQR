@@ -1,12 +1,29 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Busca o perfil de um entregador (+ avaliações e
-   reconhecimentos já recebidos). Usada pela tela do cliente
-   (via QR Code) e pelo próprio dashboard do entregador, pra
-   trazer dados de todos os aparelhos que já avaliaram.
+   Busca o perfil de um entregador.
+   - Sem token (cliente via QR): devolve apenas perfil público
+     + média/contagem (sem webhookSecret, hashes ou faturamento).
+   - Com Bearer válido (ou perfil legado sem token): devolve
+     ratings e tips completos para o dashboard.
 ========================================================== */
 
-import { getStore } from "@netlify/blobs";
+import { json, fail, getBearer, sha256, timingSafeEqualStr, isValidId } from "../lib/http.js";
+import { getProfile, listRatings, listTips } from "../lib/repo.js";
+
+function sanitizePublicProfile(profile) {
+
+    const {
+        webhookSecret,
+        ownerTokenHash,
+        recoveryHash,
+        authToken,
+        recoveryCode,
+        ...safe
+    } = profile;
+
+    return safe;
+
+}
 
 export default async (req) => {
 
@@ -14,52 +31,69 @@ export default async (req) => {
 
     const id = url.searchParams.get("id");
 
-    if (!id) {
+    if (!isValidId(id)) {
 
-        return new Response(
-
-            JSON.stringify({ error: "id é obrigatório" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("id inválido ou obrigatório", 400);
 
     }
 
     try {
 
-        const store = getStore("tipqr", { consistency: "strong" });
-
-        const [profile, ratings, tips] = await Promise.all([
-
-            store.get(`profile:${id}`, { type: "json" }),
-            store.get(`ratings:${id}`, { type: "json" }),
-            store.get(`tips:${id}`, { type: "json" })
-
-        ]);
+        const profile = await getProfile(id);
 
         if (!profile) {
 
-            return new Response(
-
-                JSON.stringify({ error: "entregador não encontrado" }),
-                { status: 404, headers: { "Content-Type": "application/json" } }
-
-            );
+            return fail("entregador não encontrado", 404);
 
         }
 
-        return new Response(
+        const token = getBearer(req);
 
-            JSON.stringify({
+        const isOwner = profile.ownerTokenHash
+            ? (token && timingSafeEqualStr(sha256(token), profile.ownerTokenHash))
+            : true; // retrocompatibilidade com perfis antigos sem token
 
-                profile,
-                ratings: ratings || [],
-                tips: tips || []
+        const ratings = await listRatings(profile.id || id);
 
-            }),
-            { headers: { "Content-Type": "application/json" } }
+        if (isOwner) {
 
-        );
+            const tips = await listTips(profile.id || id);
+
+            return json({
+
+                profile: sanitizePublicProfile(profile),
+                ratings,
+                tips
+
+            });
+
+        }
+
+        /* Acesso público (cliente): retorna apenas estatística pública */
+
+        const clean = ratings.filter(item => !item.tipped);
+
+        const totalRatings = clean.length;
+
+        const averageRating = totalRatings === 0
+            ? 0
+            : clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0) / totalRatings;
+
+        const publicProfile = {
+
+            ...sanitizePublicProfile(profile),
+            totalRatings,
+            averageRating
+
+        };
+
+        return json({
+
+            profile: publicProfile,
+            ratings: null,
+            tips: null
+
+        });
 
     }
 
@@ -67,17 +101,7 @@ export default async (req) => {
 
         console.error("courier-get falhou:", error);
 
-        return new Response(
-
-            JSON.stringify({
-
-                error: "Falha ao buscar",
-                detail: String(error && error.message || error)
-
-            }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("Falha ao buscar", 500, error && error.message);
 
     }
 

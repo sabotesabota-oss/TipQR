@@ -1,11 +1,10 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Consulta se um reconhecimento (gorjeta) já foi confirmado.
-   A tela do cliente consulta isso repetidamente enquanto
-   espera a confirmação automática do pagamento.
+   Consulta o status de confirmação de um reconhecimento.
 ========================================================== */
 
-import { getStore } from "@netlify/blobs";
+import { json, fail, isValidId } from "../lib/http.js";
+import { findTipByDate } from "../lib/repo.js";
 
 export default async (req) => {
 
@@ -15,42 +14,23 @@ export default async (req) => {
 
     const date = url.searchParams.get("date");
 
-    if (!id || !date) {
+    if (!isValidId(id) || !date) {
 
-        return new Response(
-
-            JSON.stringify({ error: "id e date são obrigatórios" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("id e date são obrigatórios", 400);
 
     }
 
     try {
 
-        const store = getStore("tipqr", { consistency: "strong" });
-
-        const tips = (await store.get(`tips:${id}`, { type: "json" })) || [];
-
-        const entry = tips.find(item => item.date === Number(date));
+        const entry = await findTipByDate(id, date);
 
         if (!entry) {
 
-            return new Response(
-
-                JSON.stringify({ status: "not_found" }),
-                { headers: { "Content-Type": "application/json" } }
-
-            );
+            return json({ status: "not_found" });
 
         }
 
-        return new Response(
-
-            JSON.stringify({ status: entry.status || "confirmed" }),
-            { headers: { "Content-Type": "application/json" } }
-
-        );
+        return json({ status: entry.status || "confirmed" });
 
     }
 
@@ -58,17 +38,7 @@ export default async (req) => {
 
         console.error("pix-status falhou:", error);
 
-        return new Response(
-
-            JSON.stringify({
-
-                error: "Falha ao consultar status",
-                detail: String(error && error.message || error)
-
-            }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-
-        );
+        return fail("Falha ao consultar status", 500, error && error.message);
 
     }
 
