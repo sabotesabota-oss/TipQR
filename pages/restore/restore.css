@@ -1,0 +1,128 @@
+/* ==========================================================
+   TipQR
+   Restore Account
+========================================================== */
+
+.restore-page {
+
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 24px;
+    background: var(--bg);
+
+}
+
+.restore-card {
+
+    width: 100%;
+    max-width: 420px;
+
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 24px;
+
+    box-shadow: 0 10px 30px rgba(0,0,0,.30);
+
+}
+
+.restore-logo {
+
+    height: 100px;
+    width: auto;
+    display: block;
+    margin: 0 auto 18px;
+
+}
+
+.restore-card h1 {
+
+    text-align: center;
+    margin-bottom: 8px;
+
+}
+
+.restore-card > p {
+
+    text-align: center;
+    color: var(--text-secondary);
+    margin-bottom: 22px;
+    font-size: .9rem;
+    line-height: 1.5;
+
+}
+
+.field {
+
+    margin-bottom: 18px;
+
+}
+
+.field label {
+
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+
+}
+
+.field input {
+
+    width: 100%;
+    height: 48px;
+    border-radius: 14px;
+    padding: 0 16px;
+    background: var(--bg-secondary);
+    color: var(--text);
+
+}
+
+.restore-status {
+
+    min-height: 22px;
+    text-align: center;
+    font-size: .86rem;
+    margin-bottom: 16px;
+    color: var(--text-secondary);
+
+}
+
+.restore-status.error {
+
+    color: #FCA5A5;
+
+}
+
+.actions {
+
+    display: flex;
+    gap: 12px;
+
+}
+
+.actions button {
+
+    flex: 1;
+    height: 52px;
+    border-radius: 16px;
+    font-weight: 600;
+
+}
+
+.primary {
+
+    background: var(--primary);
+    color: #fff;
+
+}
+
+.secondary {
+
+    background: var(--bg-secondary);
+    color: var(--text);
+
+}

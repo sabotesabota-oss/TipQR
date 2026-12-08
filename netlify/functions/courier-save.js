@@ -1,11 +1,11 @@
 /* ==========================================================
    TipQR — Netlify Function
    Salva ou atualiza o perfil de um entregador com schema
-   validado e proteção por ownerTokenHash (retrocompatível).
+   validado, publicId não sequencial e foto em blob separado.
 ========================================================== */
 
 import { json, fail, getBearer, sha256, timingSafeEqualStr, isValidId } from "../lib/http.js";
-import { getProfile, saveProfile } from "../lib/repo.js";
+import { getProfile, saveProfile, saveAlias, savePhoto, generatePublicId } from "../lib/repo.js";
 
 const ALLOWED_FIELDS = [
 
@@ -45,6 +45,8 @@ export default async (req) => {
         }
 
         const existing = await getProfile(body.id);
+
+        const targetId = (existing && existing.id) || body.id;
 
         const token = getBearer(req) || body.authToken || "";
 
@@ -99,11 +101,27 @@ export default async (req) => {
 
         }
 
+        const publicId = (existing && existing.publicId) || body.publicId || generatePublicId();
+
+        if (typeof sanitized.photo === "string" && sanitized.photo.startsWith("data:image/")) {
+
+            const stored = await savePhoto(targetId, sanitized.photo);
+
+            if (stored) {
+
+                sanitized.photo = `/api/courier-photo?id=${encodeURIComponent(publicId)}&v=${Date.now()}`;
+
+            }
+
+        }
+
         const profile = {
 
             ...(existing || {}),
             ...sanitized,
-            schemaVersion: 2,
+            id: targetId,
+            publicId,
+            schemaVersion: 3,
             updatedAt: Date.now()
 
         };
@@ -124,9 +142,17 @@ export default async (req) => {
 
         delete profile.recoveryCode;
 
-        await saveProfile(body.id, profile);
+        await saveProfile(targetId, profile);
 
-        return json({ ok: true });
+        await saveAlias(publicId, targetId);
+
+        return json({
+
+            ok: true,
+            publicId,
+            photo: profile.photo || ""
+
+        });
 
     }
 

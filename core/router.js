@@ -1,9 +1,7 @@
 /* ==========================================================
    TipQR
-   Router v2 — navegação fluida
-   Fade Out -> pré-carrega em paralelo -> troca -> Fade In
-   Integrado com history.pushState/popstate para o botão
-   Voltar do Android funcionar sem fechar o app.
+   Router v3 — sem query string cache-buster para o SW
+   funcionar offline; history.pushState/popstate no Android.
 ========================================================== */
 
 import SessionService from "../services/session.service.js";
@@ -26,33 +24,17 @@ TipQR.Router = {
 
     popstateBound: false,
 
-    /* token único por sessão — evita recarregar HTML/CSS/JS
-       do zero a cada visita à mesma tela (cache do navegador
-       passa a funcionar normalmente), mas ainda garante uma
-       versão nova a cada abertura do app */
-
-    sessionToken: Date.now(),
-
-    /* cache em memória do HTML de cada tela já visitada */
-
     htmlCache: new Map(),
 
     styleCache: new Set(),
-
-    /* páginas exclusivas do entregador — o cliente que entrou
-       via QR Code nunca deve acessá-las */
 
     courierOnlyPages: [
 
         "dashboard", "register", "pixsetup",
         "rewardsetup", "summary", "share", "history",
-        "automation"
+        "automation", "restore"
 
     ],
-
-    /* ======================================================
-       Inicialização
-    ====================================================== */
 
     async init() {
 
@@ -82,10 +64,6 @@ TipQR.Router = {
 
     },
 
-    /* ======================================================
-       Navegação
-    ====================================================== */
-
     async go(page, { fromPopState = false } = {}) {
 
         if (
@@ -109,9 +87,6 @@ TipQR.Router = {
         const loaderTimer = setTimeout(() => this.showLoader(), 150);
 
         try {
-
-            /* Preload roda em paralelo com o fade de saída —
-               na segunda visita, isso já vem do cache local */
 
             const preload = Promise.all([
 
@@ -174,6 +149,8 @@ TipQR.Router = {
 
             this.isFirstLoad = false;
 
+            window.dispatchEvent(new CustomEvent("tipqr:route-changed", { detail: { page: target } }));
+
         }
 
         catch (error) {
@@ -202,10 +179,6 @@ TipQR.Router = {
 
     },
 
-    /* ======================================================
-       Saída suave da tela atual
-    ====================================================== */
-
     async fadeOutCurrent() {
 
         if (this.isFirstLoad || !this.app || !this.app.firstElementChild) {
@@ -218,10 +191,6 @@ TipQR.Router = {
 
     },
 
-    /* ======================================================
-       HTML (com cache em memória por sessão)
-    ====================================================== */
-
     async loadHTML(page) {
 
         if (this.htmlCache.has(page)) {
@@ -230,11 +199,7 @@ TipQR.Router = {
 
         }
 
-        const response = await fetch(
-
-            `pages/${page}/${page}.html?${this.sessionToken}`
-
-        );
+        const response = await fetch(`pages/${page}/${page}.html`);
 
         if (!response.ok)
             throw new Error("HTML não encontrado.");
@@ -247,14 +212,9 @@ TipQR.Router = {
 
     },
 
-    /* ======================================================
-       CSS — troca a folha de estilo e espera carregar,
-       evitando flash de conteúdo sem estilo (FOUC)
-    ====================================================== */
-
     applyCSS(page) {
 
-        return new Promise((resolve, reject) => {
+        return new Promise(resolve => {
 
             const oldStyle = document.getElementById("page-style");
 
@@ -262,7 +222,7 @@ TipQR.Router = {
 
             link.rel = "stylesheet";
 
-            link.href = `pages/${page}/${page}.css?${this.sessionToken}`;
+            link.href = `pages/${page}/${page}.css`;
 
             link.onload = () => {
 
@@ -286,25 +246,11 @@ TipQR.Router = {
 
     },
 
-    /* ======================================================
-       JavaScript — apenas importa (não inicializa ainda,
-       isso só acontece depois que o HTML está na tela)
-    ====================================================== */
-
     async importJS(page) {
 
-        return import(
-
-            `../pages/${page}/index.js?${this.sessionToken}`
-
-        );
+        return import(`../pages/${page}/index.js`);
 
     },
-
-    /* ======================================================
-       Loader fino no topo — só aparece se a troca demorar
-       mais que 150ms (evita "piscar" em telas locais rápidas)
-    ====================================================== */
 
     showLoader() {
 
@@ -317,10 +263,6 @@ TipQR.Router = {
         this.loaderBar?.classList.remove("active");
 
     },
-
-    /* ======================================================
-       Voltar
-    ====================================================== */
 
     async back() {
 

@@ -1,0 +1,66 @@
+<section class="restore-page">
+
+    <div class="restore-card">
+
+        <img
+            src="assets/mascot/boas-vindas.png"
+            alt="TipQR"
+            class="restore-logo"
+        >
+
+        <h1>Restaurar conta</h1>
+
+        <p>
+            Informe o seu código TipQR e a chave de recuperação
+            salva no cadastro anterior.
+        </p>
+
+        <div class="field">
+
+            <label>Código TipQR (ou ID do QR)</label>
+
+            <input
+                id="restoreId"
+                type="text"
+                placeholder="Ex: 482913 ou a1b2c3d4"
+            >
+
+        </div>
+
+        <div class="field">
+
+            <label>Chave de recuperação</label>
+
+            <input
+                id="restoreCode"
+                type="text"
+                placeholder="Ex: ABCD-1234"
+            >
+
+        </div>
+
+        <p id="restoreStatus" class="restore-status"></p>
+
+        <div class="actions">
+
+            <button
+                id="backToRegister"
+                class="secondary"
+                type="button"
+            >
+                ← Voltar
+            </button>
+
+            <button
+                id="submitRestore"
+                class="primary"
+                type="button"
+            >
+                Restaurar
+            </button>
+
+        </div>
+
+    </div>
+
+</section>

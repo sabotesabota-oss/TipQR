@@ -1,12 +1,10 @@
 /* ==========================================================
    TipQR — Repository Layer (@netlify/blobs)
    Único módulo que importa @netlify/blobs.
-   Usa escrita atômica por registro (onlyIfNew / onlyIfMatch)
-   mantendo leitura retrocompatível dos arrays antigos.
 ========================================================== */
 
 import { getStore } from "@netlify/blobs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 
 const STORE_NAME = "tipqr";
 
@@ -16,8 +14,14 @@ function store() {
 
 }
 
+export function generatePublicId() {
+
+    return randomBytes(5).toString("hex").slice(0, 8);
+
+}
+
 /* ==========================================================
-   Perfil
+   Perfil & Aliases
 ========================================================== */
 
 export async function getProfile(id) {
@@ -47,6 +51,48 @@ export async function saveProfile(id, profile) {
     await s.setJSON(`profile:${id}`, profile);
 
     return profile;
+
+}
+
+export async function saveAlias(aliasId, targetId) {
+
+    if (!aliasId || !targetId || aliasId === targetId) return;
+
+    const s = store();
+
+    await s.setJSON(`alias:${aliasId}`, { targetId });
+
+}
+
+/* ==========================================================
+   Foto separada em blob próprio
+========================================================== */
+
+export async function savePhoto(id, dataUrl) {
+
+    const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(String(dataUrl || ""));
+
+    if (!match) return false;
+
+    const s = store();
+
+    await s.setJSON(`photo:${id}`, {
+
+        mime: match[1],
+        base64: match[2],
+        updatedAt: Date.now()
+
+    });
+
+    return true;
+
+}
+
+export async function getPhoto(id) {
+
+    const s = store();
+
+    return s.get(`photo:${id}`, { type: "json" });
 
 }
 
