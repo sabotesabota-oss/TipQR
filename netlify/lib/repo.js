@@ -21,6 +21,40 @@ export function generatePublicId() {
 }
 
 /* ==========================================================
+   Rate Limit simples por janela de tempo
+========================================================== */
+
+export async function checkRateLimit(key, maxRequests = 60, windowMs = 60000) {
+
+    const s = store();
+
+    const now = Date.now();
+
+    const record = await s.get(`rate:${key}`, { type: "json" });
+
+    if (!record || (now - record.start) > windowMs) {
+
+        await s.setJSON(`rate:${key}`, { start: now, count: 1 });
+
+        return true;
+
+    }
+
+    if (record.count >= maxRequests) {
+
+        return false;
+
+    }
+
+    record.count += 1;
+
+    await s.setJSON(`rate:${key}`, record);
+
+    return true;
+
+}
+
+/* ==========================================================
    Perfil & Aliases
 ========================================================== */
 

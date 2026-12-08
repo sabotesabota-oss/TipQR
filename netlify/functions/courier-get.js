@@ -1,14 +1,10 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Busca o perfil de um entregador.
-   - Sem token (cliente via QR): devolve apenas perfil público
-     + média/contagem (sem webhookSecret, hashes ou faturamento).
-   - Com Bearer válido (ou perfil legado sem token): devolve
-     ratings e tips completos para o dashboard.
+   Busca o perfil de um entregador com rate limit por IP.
 ========================================================== */
 
-import { json, fail, getBearer, sha256, timingSafeEqualStr, isValidId } from "../lib/http.js";
-import { getProfile, listRatings, listTips } from "../lib/repo.js";
+import { json, fail, getBearer, sha256, timingSafeEqualStr, getClientIp, isValidId } from "../lib/http.js";
+import { getProfile, listRatings, listTips, checkRateLimit } from "../lib/repo.js";
 
 function sanitizePublicProfile(profile) {
 
@@ -39,6 +35,22 @@ export default async (req) => {
 
     try {
 
+        const token = getBearer(req);
+
+        if (!token) {
+
+            const ip = getClientIp(req);
+
+            const allowed = await checkRateLimit(`get_${sha256(ip).slice(0, 16)}`, 60, 60000);
+
+            if (!allowed) {
+
+                return fail("Muitas requisições. Aguarde um momento.", 429);
+
+            }
+
+        }
+
         const profile = await getProfile(id);
 
         if (!profile) {
@@ -47,11 +59,9 @@ export default async (req) => {
 
         }
 
-        const token = getBearer(req);
-
         const isOwner = profile.ownerTokenHash
             ? (token && timingSafeEqualStr(sha256(token), profile.ownerTokenHash))
-            : true; // retrocompatibilidade com perfis antigos sem token
+            : true;
 
         const ratings = await listRatings(profile.id || id);
 
@@ -68,8 +78,6 @@ export default async (req) => {
             });
 
         }
-
-        /* Acesso público (cliente): retorna apenas estatística pública */
 
         const clean = ratings.filter(item => !item.tipped);
 
