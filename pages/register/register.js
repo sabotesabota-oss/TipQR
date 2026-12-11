@@ -88,7 +88,7 @@ const Register = {
 
         if (this.profile.photo) {
 
-            this.renderPhoto(this.profile.photo);
+            this.renderPhoto(CloudService.resolvePhotoUrl(this.profile.photo));
 
         }
 

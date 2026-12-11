@@ -323,7 +323,7 @@ const Dashboard = {
 
         const badge = document.getElementById("profileBadge");
 
-        photo.src = this.profile.photo || "assets/images/avatar.png";
+        photo.src = CloudService.resolvePhotoUrl(this.profile.photo) || "assets/images/avatar.png";
 
         photo.onerror = () => {
 
