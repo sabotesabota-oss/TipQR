@@ -56,6 +56,14 @@ const FLOW_PAGES_NO_RELOAD = new Set(["rating", "recognize", "pix"]);
 
 async function registerServiceWorker() {
 
+    if (window.TipQR?.Config?.NETWORK?.IS_NATIVE) {
+
+        console.log("Ambiente APK detectado: Service Worker desativado.");
+
+        return;
+
+    }
+
     if (!("serviceWorker" in navigator)) {
 
         console.warn("Service Worker não suportado.");

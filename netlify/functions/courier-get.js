@@ -20,6 +20,7 @@ function sanitizeOwnerProfile(profile) {
 
     const {
         webhookSecret,
+        fcmToken,
         ownerTokenHash,
         recoveryHash,
         authToken,
@@ -36,6 +37,7 @@ function sanitizePublicProfile(profile) {
     const {
         id,
         webhookSecret,
+        fcmToken,
         ownerTokenHash,
         recoveryHash,
         authToken,

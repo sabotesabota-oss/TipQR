@@ -8,6 +8,7 @@
    - se houver mais de 1 candidato igual em 30 min, não chuta
 ========================================================== */
 
+import { sendPushIfConfigured } from "../lib/push.js";
 import {
     preflight,
     json,
@@ -203,6 +204,16 @@ export default async (req) => {
         const match = candidates[0];
 
         await confirmTipByDate(targetId, match.date, "webhook");
+
+        const formatted = `R$ ${Number(match.amount || 0).toFixed(2).replace(".", ",")}`;
+
+        await sendPushIfConfigured(profile, {
+
+            title: "TipQR • PIX confirmado!",
+            body: `Você recebeu ${formatted} via PIX.`,
+            data: { type: "pix_confirmed", date: String(match.date) }
+
+        });
 
         return json({
 

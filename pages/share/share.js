@@ -7,6 +7,7 @@ import ProfileService from "../../services/profile.service.js";
 import SessionService from "../../services/session.service.js";
 import CloudService from "../../services/cloud.service.js";
 import QrService from "../../services/qr.service.js";
+import NativeService from "../../services/native.service.js";
 
 const Share = {
 
@@ -213,7 +214,7 @@ const Share = {
         TipQR.UI.showModal(`
 
             <div
-                onclick="this.remove()"
+                id="qrFullscreenOverlay"
                 style="
 
                     position:fixed; inset:0;
@@ -252,6 +253,14 @@ const Share = {
 
         `);
 
+        const overlay = document.getElementById("qrFullscreenOverlay");
+
+        if (overlay) {
+
+            overlay.addEventListener("click", () => overlay.remove());
+
+        }
+
     },
 
     async share() {
@@ -259,25 +268,15 @@ const Share = {
         const text =
             `Avalie meu atendimento no TipQR: ${this.link}`;
 
-        if (navigator.share) {
+        const shared = await NativeService.share({
 
-            try {
+            title: "TipQR",
+            text,
+            url: this.link
 
-                await navigator.share({
+        });
 
-                    title: "TipQR",
-                    text,
-                    url: this.link
-
-                });
-
-            }
-
-            catch {}
-
-            return;
-
-        }
+        if (shared) return;
 
         try {
 
@@ -295,19 +294,13 @@ const Share = {
 
     },
 
-    save() {
+    async save() {
 
         try {
 
             const pngUrl = QrService.toPngDataUrl(this.link, 720);
 
-            const link = document.createElement("a");
-
-            link.href = pngUrl;
-
-            link.download = "tipqr-qrcode.png";
-
-            link.click();
+            await NativeService.savePngDataUrl(pngUrl, "tipqr-qrcode.png");
 
             TipQR.UI.showToast("🖼️ QR Code salvo!");
 
@@ -322,6 +315,14 @@ const Share = {
     },
 
     print() {
+
+        if (NativeService.isNative()) {
+
+            this.save();
+
+            return;
+
+        }
 
         const safeName = TipQR.Helpers.escapeHtml(this.profile.name || "TipQR");
 

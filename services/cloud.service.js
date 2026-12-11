@@ -341,6 +341,30 @@ const CloudService = {
 
     }
 
+    ,deleteCourier(id, authToken = "") {
+
+        return this.request("/courier-delete", {
+
+            method: "POST",
+            headers: this.authHeaders(authToken),
+            body: JSON.stringify({ id })
+
+        });
+
+    },
+
+    registerDevice(id, fcmToken, authToken = "") {
+
+        return this.request("/device-register", {
+
+            method: "POST",
+            headers: this.authHeaders(authToken),
+            body: JSON.stringify({ id, fcmToken })
+
+        });
+
+    }
+
 };
 
 export default CloudService;
