@@ -6,6 +6,17 @@
 
 window.TipQR = window.TipQR || {};
 
+const PRODUCTION_ORIGIN = (
+    window.__TIPQR_SITE_URL__ ||
+    "https://tipqr.netlify.app"
+).replace(/\/+$/, "");
+
+const IS_NATIVE = Boolean(
+    window.Capacitor?.isNativePlatform?.() ||
+    window.location.protocol === "capacitor:" ||
+    (window.location.hostname === "localhost" && window.location.port === "")
+);
+
 TipQR.Config = Object.freeze({
 
     /* ======================================================
@@ -26,14 +37,18 @@ TipQR.Config = Object.freeze({
     },
 
     /* ======================================================
-       Rede & Desacoplamento (prepara futuro APK / novo backend)
+       Rede & Desacoplamento (PWA vs APK Capacitor)
     ====================================================== */
 
     NETWORK: {
 
-        API_BASE: "/api",
+        IS_NATIVE,
 
-        PUBLIC_BASE_URL: ""
+        PRODUCTION_ORIGIN,
+
+        API_BASE: IS_NATIVE ? `${PRODUCTION_ORIGIN}/api` : "/api",
+
+        PUBLIC_BASE_URL: IS_NATIVE ? `${PRODUCTION_ORIGIN}/` : ""
 
     },
 

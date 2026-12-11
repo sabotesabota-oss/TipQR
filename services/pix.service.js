@@ -46,7 +46,9 @@ const PixService = {
 
             case "phone": {
 
-                const local = digits.replace(/^55/, "");
+                const local = digits.length > 11
+                    ? digits.replace(/^55/, "")
+                    : digits;
 
                 return `+55${local}`;
 

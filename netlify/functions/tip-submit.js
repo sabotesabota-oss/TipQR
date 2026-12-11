@@ -1,23 +1,37 @@
 /* ==========================================================
    TipQR — Netlify Function
    Registra um reconhecimento (gorjeta via PIX) com validação
-   estrita de valores e idempotência por clientEventId.
+   estrita, rate limit por IP e resolução para ID interno.
 ========================================================== */
 
-import { json, fail, isValidId } from "../lib/http.js";
-import { addTip, getProfile } from "../lib/repo.js";
+import { preflight, json, fail, sha256, getClientIp, isValidId } from "../lib/http.js";
+import { addTip, getProfile, checkRateLimit } from "../lib/repo.js";
 
 const MAX_TIP_AMOUNT = 500;
 
 export default async (req) => {
 
+    const cors = preflight(req);
+
+    if (cors) return cors;
+
     if (req.method !== "POST") {
 
-        return fail("Método não permitido", 405);
+        return fail("Método não permitido", 405, req);
 
     }
 
     try {
+
+        const ip = getClientIp(req);
+
+        const allowed = await checkRateLimit(`tip_${sha256(ip).slice(0, 16)}`, 20, 60000);
+
+        if (!allowed) {
+
+            return fail("Muitas requisições. Aguarde um momento.", 429, req);
+
+        }
 
         const body = await req.json();
 
@@ -25,7 +39,7 @@ export default async (req) => {
 
         if (!isValidId(id)) {
 
-            return fail("id inválido", 400);
+            return fail("id inválido", 400, req);
 
         }
 
@@ -33,7 +47,7 @@ export default async (req) => {
 
         if (!Number.isInteger(numStars) || numStars < 1 || numStars > 5) {
 
-            return fail("stars deve ser um inteiro entre 1 e 5", 400);
+            return fail("stars deve ser um inteiro entre 1 e 5", 400, req);
 
         }
 
@@ -41,7 +55,7 @@ export default async (req) => {
 
         if (!Number.isFinite(numAmount) || numAmount <= 0 || numAmount > MAX_TIP_AMOUNT) {
 
-            return fail(`amount deve ser maior que 0 e no máximo ${MAX_TIP_AMOUNT}`, 400);
+            return fail(`amount deve ser maior que 0 e no máximo ${MAX_TIP_AMOUNT}`, 400, req);
 
         }
 
@@ -49,11 +63,13 @@ export default async (req) => {
 
         if (!profile) {
 
-            return fail("entregador não encontrado", 404);
+            return fail("entregador não encontrado", 404, req);
 
         }
 
-        const result = await addTip(id, {
+        const targetId = profile.id || id;
+
+        const result = await addTip(targetId, {
 
             stars: numStars,
             amount: Math.round(numAmount * 100) / 100,
@@ -65,7 +81,7 @@ export default async (req) => {
 
         if (result.duplicate) {
 
-            return json({ ok: true, duplicate: true });
+            return json({ ok: true, duplicate: true }, 200, req);
 
         }
 
@@ -75,7 +91,7 @@ export default async (req) => {
             date: result.entry.date,
             status: result.entry.status
 
-        });
+        }, 200, req);
 
     }
 
@@ -83,7 +99,7 @@ export default async (req) => {
 
         console.error("tip-submit falhou:", error);
 
-        return fail("Falha ao registrar reconhecimento", 500, error && error.message);
+        return fail("Falha ao registrar reconhecimento", 500, req);
 
     }
 

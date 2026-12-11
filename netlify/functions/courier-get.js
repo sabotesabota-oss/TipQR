@@ -1,15 +1,43 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Busca o perfil de um entregador com rate limit por IP.
+   Busca o perfil de um entregador com rate limit por IP
+   (sem bypass via Authorization) e sem expor id interno ao público.
 ========================================================== */
 
-import { json, fail, getBearer, sha256, timingSafeEqualStr, getClientIp, isValidId } from "../lib/http.js";
+import {
+    preflight,
+    json,
+    fail,
+    getBearer,
+    sha256,
+    timingSafeEqualStr,
+    getClientIp,
+    isValidId
+} from "../lib/http.js";
 import { getProfile, listRatings, listTips, checkRateLimit } from "../lib/repo.js";
+
+function sanitizeOwnerProfile(profile) {
+
+    const {
+        webhookSecret,
+        fcmToken,
+        ownerTokenHash,
+        recoveryHash,
+        authToken,
+        recoveryCode,
+        ...safe
+    } = profile;
+
+    return safe;
+
+}
 
 function sanitizePublicProfile(profile) {
 
     const {
+        id,
         webhookSecret,
+        fcmToken,
         ownerTokenHash,
         recoveryHash,
         authToken,
@@ -23,45 +51,47 @@ function sanitizePublicProfile(profile) {
 
 export default async (req) => {
 
+    const cors = preflight(req);
+
+    if (cors) return cors;
+
     const url = new URL(req.url);
 
     const id = url.searchParams.get("id");
 
     if (!isValidId(id)) {
 
-        return fail("id inválido ou obrigatório", 400);
+        return fail("id inválido ou obrigatório", 400, req);
 
     }
 
     try {
 
-        const token = getBearer(req);
+        const ip = getClientIp(req);
 
-        if (!token) {
+        const allowed = await checkRateLimit(`get_${sha256(ip).slice(0, 16)}`, 60, 60000);
 
-            const ip = getClientIp(req);
+        if (!allowed) {
 
-            const allowed = await checkRateLimit(`get_${sha256(ip).slice(0, 16)}`, 60, 60000);
-
-            if (!allowed) {
-
-                return fail("Muitas requisições. Aguarde um momento.", 429);
-
-            }
+            return fail("Muitas requisições. Aguarde um momento.", 429, req);
 
         }
+
+        const token = getBearer(req);
 
         const profile = await getProfile(id);
 
         if (!profile) {
 
-            return fail("entregador não encontrado", 404);
+            return fail("entregador não encontrado", 404, req);
 
         }
 
-        const isOwner = profile.ownerTokenHash
-            ? (token && timingSafeEqualStr(sha256(token), profile.ownerTokenHash))
-            : true;
+        const isOwner = Boolean(
+            profile.ownerTokenHash &&
+            token &&
+            timingSafeEqualStr(sha256(token), profile.ownerTokenHash)
+        );
 
         const ratings = await listRatings(profile.id || id);
 
@@ -71,11 +101,11 @@ export default async (req) => {
 
             return json({
 
-                profile: sanitizePublicProfile(profile),
+                profile: sanitizeOwnerProfile(profile),
                 ratings,
                 tips
 
-            });
+            }, 200, req);
 
         }
 
@@ -101,7 +131,7 @@ export default async (req) => {
             ratings: null,
             tips: null
 
-        });
+        }, 200, req);
 
     }
 
@@ -109,7 +139,7 @@ export default async (req) => {
 
         console.error("courier-get falhou:", error);
 
-        return fail("Falha ao buscar", 500, error && error.message);
+        return fail("Falha ao buscar", 500, req);
 
     }
 

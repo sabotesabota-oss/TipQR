@@ -1,21 +1,35 @@
 /* ==========================================================
    TipQR — Netlify Function
    Registra ou atualiza uma avaliação (1 a 5 estrelas).
-   Valida entrada no servidor e usa blobs individuais atômicos.
+   Verifica existência do perfil, aplica rate limit e resolve ID interno.
 ========================================================== */
 
-import { json, fail, isValidId } from "../lib/http.js";
-import { addRating, updateRatingStars } from "../lib/repo.js";
+import { preflight, json, fail, sha256, getClientIp, isValidId } from "../lib/http.js";
+import { getProfile, addRating, updateRatingStars, checkRateLimit } from "../lib/repo.js";
 
 export default async (req) => {
 
+    const cors = preflight(req);
+
+    if (cors) return cors;
+
     if (req.method !== "POST") {
 
-        return fail("Método não permitido", 405);
+        return fail("Método não permitido", 405, req);
 
     }
 
     try {
+
+        const ip = getClientIp(req);
+
+        const allowed = await checkRateLimit(`rating_${sha256(ip).slice(0, 16)}`, 20, 60000);
+
+        if (!allowed) {
+
+            return fail("Muitas requisições. Aguarde um momento.", 429, req);
+
+        }
 
         const body = await req.json();
 
@@ -23,7 +37,7 @@ export default async (req) => {
 
         if (!isValidId(id)) {
 
-            return fail("id inválido", 400);
+            return fail("id inválido", 400, req);
 
         }
 
@@ -31,31 +45,41 @@ export default async (req) => {
 
         if (!Number.isInteger(numStars) || numStars < 1 || numStars > 5) {
 
-            return fail("stars deve ser um inteiro entre 1 e 5", 400);
+            return fail("stars deve ser um inteiro entre 1 e 5", 400, req);
 
         }
 
+        const profile = await getProfile(id);
+
+        if (!profile) {
+
+            return fail("entregador não encontrado", 404, req);
+
+        }
+
+        const targetId = profile.id || id;
+
         if (date) {
 
-            const updated = await updateRatingStars(id, date, numStars);
+            const updated = await updateRatingStars(targetId, date, numStars);
 
             if (updated) {
 
-                return json({ ok: true, date: updated.date });
+                return json({ ok: true, date: updated.date }, 200, req);
 
             }
 
         }
 
-        const result = await addRating(id, numStars, clientEventId || null);
+        const result = await addRating(targetId, numStars, clientEventId || null);
 
         if (result.duplicate) {
 
-            return json({ ok: true, duplicate: true });
+            return json({ ok: true, duplicate: true }, 200, req);
 
         }
 
-        return json({ ok: true, date: result.entry.date });
+        return json({ ok: true, date: result.entry.date }, 200, req);
 
     }
 
@@ -63,7 +87,7 @@ export default async (req) => {
 
         console.error("rating-submit falhou:", error);
 
-        return fail("Falha ao registrar avaliação", 500, error && error.message);
+        return fail("Falha ao registrar avaliação", 500, req);
 
     }
 

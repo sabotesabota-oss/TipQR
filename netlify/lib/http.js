@@ -1,32 +1,116 @@
 /* ==========================================================
-   TipQR — HTTP & Security Helpers (Netlify Functions)
+   TipQR — HTTP, CORS & Security Helpers (Netlify Functions)
 ========================================================== */
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
-const JSON_HEADERS = {
+const BASE_JSON_HEADERS = {
 
     "Content-Type": "application/json",
     "X-Content-Type-Options": "nosniff"
 
 };
 
-export function json(data, status = 200) {
+const STATIC_ALLOWED_ORIGINS = new Set([
+
+    "https://localhost",
+    "http://localhost",
+    "capacitor://localhost",
+    "http://localhost:8888",
+    "http://127.0.0.1:8888"
+
+]);
+
+function isAllowedOrigin(origin) {
+
+    if (!origin) return false;
+
+    if (STATIC_ALLOWED_ORIGINS.has(origin)) return true;
+
+    if (process.env.URL && origin === process.env.URL) return true;
+
+    if (process.env.DEPLOY_PRIME_URL && origin === process.env.DEPLOY_PRIME_URL) return true;
+
+    try {
+
+        const parsed = new URL(origin);
+
+        if (parsed.protocol === "https:" && parsed.hostname.endsWith(".netlify.app")) {
+
+            return true;
+
+        }
+
+    }
+
+    catch {
+
+        return false;
+
+    }
+
+    return false;
+
+}
+
+export function getCorsHeaders(req) {
+
+    const origin = req?.headers?.get("origin") || "";
+
+    if (!isAllowedOrigin(origin)) {
+
+        return {};
+
+    }
+
+    return {
+
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Webhook-Secret",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin"
+
+    };
+
+}
+
+export function preflight(req) {
+
+    if (req?.method === "OPTIONS") {
+
+        return new Response(null, {
+
+            status: 204,
+            headers: getCorsHeaders(req)
+
+        });
+
+    }
+
+    return null;
+
+}
+
+export function json(data, status = 200, req = null) {
 
     return new Response(JSON.stringify(data), {
 
         status,
-        headers: JSON_HEADERS
+        headers: {
+
+            ...BASE_JSON_HEADERS,
+            ...getCorsHeaders(req)
+
+        }
 
     });
 
 }
 
-export function fail(error, status = 400, detail = null) {
+export function fail(error, status = 400, req = null) {
 
-    const body = detail ? { error, detail: String(detail) } : { error };
-
-    return json(body, status);
+    return json({ error }, status, req);
 
 }
 

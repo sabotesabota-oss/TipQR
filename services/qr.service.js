@@ -25,9 +25,9 @@ const QrService = {
 
         catch (error) {
 
-            console.warn("QrService fallback:", error);
+            console.error("QrService erro ao gerar QR local:", error);
 
-            return `https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=10&data=${encodeURIComponent(text || "")}`;
+            return "";
 
         }
 

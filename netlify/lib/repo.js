@@ -8,15 +8,90 @@ import { randomUUID, randomBytes } from "node:crypto";
 
 const STORE_NAME = "tipqr";
 
+const ALLOWED_PHOTO_MIMES = new Set([
+
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+
+]);
+
 function store() {
 
     return getStore(STORE_NAME, { consistency: "strong" });
 
 }
 
+export function generateInternalId() {
+
+    return randomBytes(16).toString("hex");
+
+}
+
 export function generatePublicId() {
 
-    return randomBytes(5).toString("hex").slice(0, 8);
+    return randomBytes(6).toString("hex");
+
+}
+
+export async function generateUniquePublicId() {
+
+    const s = store();
+
+    for (let i = 0; i < 6; i++) {
+
+        const candidate = generatePublicId();
+
+        const [existingAlias, existingProfile] = await Promise.all([
+
+            s.get(`alias:${candidate}`, { type: "json" }),
+            s.get(`profile:${candidate}`, { type: "json" })
+
+        ]);
+
+        if (!existingAlias && !existingProfile) {
+
+            return candidate;
+
+        }
+
+    }
+
+    return randomBytes(8).toString("hex");
+
+}
+
+function hasValidImageMagicBytes(mime, buf) {
+
+    if (!buf || buf.length < 12) return false;
+
+    if (mime === "image/jpeg") {
+
+        return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+
+    }
+
+    if (mime === "image/png") {
+
+        return (
+            buf[0] === 0x89 &&
+            buf[1] === 0x50 &&
+            buf[2] === 0x4e &&
+            buf[3] === 0x47
+        );
+
+    }
+
+    if (mime === "image/webp") {
+
+        return (
+            buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+            buf.subarray(8, 12).toString("ascii") === "WEBP"
+        );
+
+    }
+
+    return false;
 
 }
 
@@ -90,30 +165,46 @@ export async function saveProfile(id, profile) {
 
 export async function saveAlias(aliasId, targetId) {
 
-    if (!aliasId || !targetId || aliasId === targetId) return;
+    if (!aliasId || !targetId || aliasId === targetId) return false;
 
     const s = store();
 
-    await s.setJSON(`alias:${aliasId}`, { targetId });
+    const res = await s.setJSON(`alias:${aliasId}`, { targetId }, { onlyIfNew: true });
+
+    return Boolean(res && res.modified);
 
 }
 
 /* ==========================================================
-   Foto separada em blob próprio
+   Foto separada em blob próprio (apenas JPEG, PNG, WebP)
 ========================================================== */
 
 export async function savePhoto(id, dataUrl) {
 
-    const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(String(dataUrl || ""));
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(
+        String(dataUrl || "").replace(/\s+/g, "")
+    );
 
     if (!match) return false;
+
+    const mime = match[1];
+
+    const base64 = match[2];
+
+    if (!ALLOWED_PHOTO_MIMES.has(mime)) return false;
+
+    const buf = Buffer.from(base64, "base64");
+
+    if (buf.length === 0 || buf.length > 90000) return false;
+
+    if (!hasValidImageMagicBytes(mime, buf)) return false;
 
     const s = store();
 
     await s.setJSON(`photo:${id}`, {
 
-        mime: match[1],
-        base64: match[2],
+        mime,
+        base64,
         updatedAt: Date.now()
 
     });
@@ -411,5 +502,34 @@ export async function confirmTipByDate(id, date, confirmedBy = "manual") {
     }
 
     return entry;
+
+}
+
+export async function deleteCourierData(id, publicId = "") {
+
+    const s = store();
+
+    const [ratingsListed, tipsListed] = await Promise.all([
+
+        s.list({ prefix: `rating:${id}:` }),
+        s.list({ prefix: `tip:${id}:` })
+
+    ]);
+
+    const keys = [
+
+        `profile:${id}`,
+        `photo:${id}`,
+        `ratings:${id}`,
+        `tips:${id}`,
+        ...(publicId ? [`alias:${publicId}`] : []),
+        ...(ratingsListed?.blobs || []).map(b => b.key),
+        ...(tipsListed?.blobs || []).map(b => b.key)
+
+    ];
+
+    await Promise.all(keys.map(k => s.delete(k).catch(() => {})));
+
+    return true;
 
 }
