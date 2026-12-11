@@ -6,9 +6,14 @@
 
 window.TipQR = window.TipQR || {};
 
+/* Endereço do site no ar. É usado pelo APK (Capacitor) para chamar
+   a API e para montar os links dos QR Codes. Se o site tiver domínio
+   próprio, troque aqui (ou defina window.__TIPQR_SITE_URL__ antes
+   deste arquivo carregar). */
+
 const PRODUCTION_ORIGIN = (
     window.__TIPQR_SITE_URL__ ||
-    "https://tipqr.netlify.app"
+    "https://tipqrc.netlify.app"
 ).replace(/\/+$/, "");
 
 const IS_NATIVE = Boolean(

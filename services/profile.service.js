@@ -137,6 +137,25 @@ const ProfileService = {
 
             let changed = false;
 
+            /* Depois de "Excluir minha conta", reset() grava um perfil
+               vazio (id vazio). Aqui recriamos o que faltar. */
+
+            if (!profile.id) {
+
+                profile.id = generateId();
+
+                changed = true;
+
+            }
+
+            if (!profile.createdAt) {
+
+                profile.createdAt = Date.now();
+
+                changed = true;
+
+            }
+
             if (!profile.authToken) {
 
                 profile.authToken = generateToken();

@@ -14,7 +14,7 @@ import {
     getClientIp,
     isValidId
 } from "../lib/http.js";
-import { getProfile, listRatings, listTips, checkRateLimit } from "../lib/repo.js";
+import { getProfile, getStats, listRatings, listTips, checkRateLimit } from "../lib/repo.js";
 
 function sanitizeOwnerProfile(profile) {
 
@@ -45,7 +45,9 @@ function sanitizePublicProfile(profile) {
         ...safe
     } = profile;
 
-    return safe;
+    // O app do cliente usa "id" para enviar avaliação e gorjeta.
+    // Devolvemos o código público no lugar do id interno.
+    return { ...safe, id: profile.publicId || id };
 
 }
 
@@ -116,11 +118,13 @@ export default async (req) => {
 
         let averageRating;
 
-        if (profile.stats && typeof profile.stats.totalRatings === "number") {
+        const stats = (await getStats(profile.id || id)) || profile.stats;
 
-            totalRatings = profile.stats.totalRatings;
+        if (stats && typeof stats.totalRatings === "number") {
 
-            averageRating = profile.stats.averageRating || 0;
+            totalRatings = stats.totalRatings;
+
+            averageRating = stats.averageRating || 0;
 
         }
 
@@ -138,9 +142,11 @@ export default async (req) => {
 
         }
 
+        const { stats: _ignored, ...profileWithoutStats } = sanitizePublicProfile(profile);
+
         const publicProfile = {
 
-            ...sanitizePublicProfile(profile),
+            ...profileWithoutStats,
             totalRatings,
             averageRating
 
