@@ -8,6 +8,7 @@ import RatingService from "../../services/rating.service.js";
 import TipService from "../../services/tip.service.js";
 import ReputationService from "../../services/reputation.service.js";
 import CloudService from "../../services/cloud.service.js";
+import NativeService from "../../services/native.service.js";
 
 const POLL_MS = 25000;
 
@@ -45,13 +46,15 @@ const Dashboard = {
 
     },
 
-    setupNotificationsButton() {
+    async setupNotificationsButton() {
 
         const btn = document.getElementById("enableNotifications");
 
-        if (!btn || !("Notification" in window)) return;
+        if (!btn) return;
 
-        if (Notification.permission === "default") {
+        const canAsk = await NativeService.canRequestNotificationPermission();
+
+        if (canAsk) {
 
             btn.hidden = false;
 
@@ -59,7 +62,7 @@ const Dashboard = {
 
                 try {
 
-                    const perm = await Notification.requestPermission();
+                    const perm = await NativeService.requestNotificationPermission();
 
                     if (perm === "granted") {
 
@@ -209,25 +212,16 @@ const Dashboard = {
 
         }
 
-        if ("Notification" in window && Notification.permission === "granted") {
+        NativeService.notify({
 
-            try {
+            title: "TipQR • PIX confirmado!",
+            body: count > 1
+                ? `Você recebeu ${count} novos reconhecimentos via PIX.`
+                : `Você recebeu ${valueText} via PIX.`,
+            icon: "assets/logo/icon-192.png",
+            tag: `tipqr-pix-${tip.uid || tip.date}`
 
-                new Notification("TipQR • PIX confirmado!", {
-
-                    body: count > 1
-                        ? `Você recebeu ${count} novos reconhecimentos via PIX.`
-                        : `Você recebeu ${valueText} via PIX.`,
-                    icon: "assets/logo/icon-192.png",
-                    tag: `tipqr-pix-${tip.uid || tip.date}`
-
-                });
-
-            }
-
-            catch {}
-
-        }
+        });
 
     },
 

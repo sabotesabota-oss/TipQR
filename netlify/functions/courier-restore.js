@@ -79,7 +79,6 @@ export default async (req) => {
         const {
             ownerTokenHash,
             recoveryHash,
-            webhookSecret,
             ...safeProfile
         } = profile;
 

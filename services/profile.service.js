@@ -63,13 +63,19 @@ const DEFAULT_PROFILE = {
 
 };
 
+function randomHex(byteLength = 16) {
+
+    const bytes = new Uint8Array(byteLength);
+
+    crypto.getRandomValues(bytes);
+
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+
+}
+
 function generateId() {
 
-    return String(
-
-        Math.floor(100000 + Math.random() * 900000)
-
-    );
+    return randomHex(16);
 
 }
 
@@ -81,11 +87,7 @@ function generateToken() {
 
     }
 
-    return Array.from({ length: 32 }, () =>
-
-        Math.floor(Math.random() * 16).toString(16)
-
-    ).join("");
+    return randomHex(16);
 
 }
 
@@ -93,11 +95,15 @@ function generateRecoveryCode() {
 
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+    const bytes = new Uint8Array(8);
+
+    crypto.getRandomValues(bytes);
+
     let out = "";
 
     for (let i = 0; i < 8; i++) {
 
-        out += chars[Math.floor(Math.random() * chars.length)];
+        out += chars[bytes[i] % chars.length];
 
     }
 

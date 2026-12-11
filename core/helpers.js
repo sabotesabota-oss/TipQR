@@ -84,6 +84,18 @@ TipQR.Helpers = {
 
     vibrate(time = 30) {
 
+        const haptics = window.Capacitor?.Plugins?.Haptics;
+
+        if (haptics && typeof haptics.vibrate === "function") {
+
+            const duration = Array.isArray(time) ? (time[0] || 60) : (Number(time) || 30);
+
+            haptics.vibrate({ duration }).catch(() => {});
+
+            return;
+
+        }
+
         if ("vibrate" in navigator) {
 
             navigator.vibrate(time);

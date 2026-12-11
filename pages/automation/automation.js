@@ -70,11 +70,11 @@ const Automation = {
 
         }
 
-        return Array.from({ length: 32 }, () =>
+        const bytes = new Uint8Array(16);
 
-            Math.floor(Math.random() * 16).toString(16)
+        crypto.getRandomValues(bytes);
 
-        ).join("");
+        return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 
     },
 
@@ -82,12 +82,17 @@ const Automation = {
 
         const params = new URLSearchParams({
 
-            id: this.profile.id,
+            id: this.profile.publicId || this.profile.id,
             secret: this.profile.webhookSecret
 
         });
 
-        const url = `${location.origin}/api/pix-webhook?${params.toString()}`;
+        const baseOrigin = (
+            window.TipQR?.Config?.NETWORK?.PUBLIC_BASE_URL ||
+            location.origin
+        ).replace(/\/+$/, "");
+
+        const url = `${baseOrigin}/api/pix-webhook?${params.toString()}`;
 
         this.urlInput.value = url;
 
