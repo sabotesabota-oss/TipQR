@@ -99,8 +99,8 @@ const SessionService = {
 
                     source: "cloud",
                     profile: cloud.profile,
-                    ratings: cloud.ratings || [],
-                    tips: cloud.tips || []
+                    ratings: cloud.ratings ?? null,
+                    tips: cloud.tips ?? null
 
                 };
 
