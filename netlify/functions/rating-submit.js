@@ -71,7 +71,9 @@ export default async (req) => {
 
         }
 
-        const result = await addRating(targetId, numStars, clientEventId || null);
+        // A "date" enviada pelo app vira a data da avaliação (se for razoável),
+        // para que as próximas trocas de estrela encontrem esta mesma avaliação.
+        const result = await addRating(targetId, numStars, clientEventId || null, date || null);
 
         if (result.duplicate) {
 

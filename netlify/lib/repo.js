@@ -8,6 +8,8 @@ import { randomUUID, randomBytes } from "node:crypto";
 
 const STORE_NAME = "tipqr";
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 const ALLOWED_PHOTO_MIMES = new Set([
 
     "image/jpeg",
@@ -261,7 +263,15 @@ export async function listRatings(id) {
 
 }
 
-export async function addRating(id, stars, clientEventId = null) {
+/*
+   clientDate: horário (em milissegundos) que o app do cliente usou
+   para identificar essa avaliação. Se vier um valor razoável (até
+   1 dia de diferença do horário do servidor), ele vira a "date" da
+   avaliação. Assim, trocar a estrela depois e marcar "com gorjeta"
+   passam a encontrar a avaliação certa.
+*/
+
+export async function addRating(id, stars, clientEventId = null, clientDate = null) {
 
     const s = store();
 
@@ -277,13 +287,21 @@ export async function addRating(id, stars, clientEventId = null) {
 
     }
 
+    const now = Date.now();
+
+    const parsedDate = Number(clientDate);
+
+    const date = (Number.isFinite(parsedDate) && Math.abs(now - parsedDate) <= ONE_DAY_MS)
+        ? Math.round(parsedDate)
+        : now;
+
     const uid = randomUUID();
 
     const entry = {
 
         uid,
         stars: Number(stars),
-        date: Date.now(),
+        date,
         tipped: false,
         schemaVersion: 2
 
@@ -528,6 +546,7 @@ export async function deleteCourierData(id, publicId = "") {
 
         `profile:${id}`,
         `photo:${id}`,
+        `stats:${id}`,
         `ratings:${id}`,
         `tips:${id}`,
         ...(publicId ? [`alias:${publicId}`] : []),
@@ -539,6 +558,21 @@ export async function deleteCourierData(id, publicId = "") {
     await Promise.all(keys.map(k => s.delete(k).catch(() => {})));
 
     return true;
+
+}
+
+/* ==========================================================
+   Estatísticas pré-calculadas
+   Ficam num blob PRÓPRIO ("stats:<id>"), e não dentro do perfil.
+   Assim, uma avaliação que chega ao mesmo tempo que o entregador
+   salva o perfil nunca sobrescreve a chave PIX ou a foto.
+========================================================== */
+
+export async function getStats(id) {
+
+    const s = store();
+
+    return s.get(`stats:${id}`, { type: "json" });
 
 }
 
@@ -573,7 +607,7 @@ export async function updateProfileStats(id) {
         confirmedTips.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100
     ) / 100;
 
-    profile.stats = {
+    const stats = {
 
         totalRatings,
         averageRating,
@@ -583,9 +617,9 @@ export async function updateProfileStats(id) {
 
     };
 
-    await s.setJSON(`profile:${id}`, profile);
+    await s.setJSON(`stats:${id}`, stats);
 
-    return profile.stats;
+    return stats;
 
 }
 
