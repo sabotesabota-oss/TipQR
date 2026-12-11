@@ -285,3 +285,74 @@ test("avaliar com publicId grava no id interno, atualiza estrela na mesma avalia
     assert.equal(stats.totalAmount, 3);
     assert.equal(stats.totalRatings, 0);
 });
+
+test("Summary.deleteAccount só limpa dados locais após confirmação do servidor", async () => {
+    const { default: Summary } = await import("../pages/summary/summary.js");
+    const { default: CloudService } = await import("../services/cloud.service.js");
+    const { default: ProfileService } = await import("../services/profile.service.js");
+
+    const prevConfirm = globalThis.confirm;
+    const prevDocument = globalThis.document;
+    const prevLocalStorage = globalThis.localStorage;
+    const prevTipQR = globalThis.TipQR;
+    const prevDeleteCourier = CloudService.deleteCourier;
+    const prevReset = ProfileService.reset;
+    const prevLastError = CloudService.lastError;
+
+    const store = new Map([
+        ["tipqr_profile", JSON.stringify({ id: "id123456", authToken: "tok" })],
+        ["tipqr_outbox", "[]"],
+        ["tipqr_known_confirmed_tips", "[]"]
+    ]);
+    let resetCalled = 0;
+    let navigatedTo = null;
+    let lastToast = "";
+
+    try {
+        globalThis.confirm = () => true;
+        globalThis.document = { getElementById: () => null };
+        globalThis.localStorage = {
+            getItem: (k) => (store.has(k) ? store.get(k) : null),
+            setItem: (k, v) => store.set(k, String(v)),
+            removeItem: (k) => store.delete(k)
+        };
+        globalThis.TipQR = {
+            UI: { showToast: (msg) => { lastToast = msg; } },
+            Router: { go: (route) => { navigatedTo = route; } }
+        };
+        ProfileService.reset = () => { resetCalled += 1; };
+
+        // 1. Falha no servidor: não apaga local, não reseta, não navega
+        Summary.profile = { id: "id123456", authToken: "tok" };
+        CloudService.lastError = { path: "/courier-delete", status: 500, detail: "erro" };
+        CloudService.deleteCourier = async () => null;
+
+        await Summary.deleteAccount();
+
+        assert.equal(store.has("tipqr_profile"), true);
+        assert.equal(resetCalled, 0);
+        assert.equal(navigatedTo, null);
+        assert.match(lastToast, /Não foi possível excluir/);
+
+        // 2. Sucesso no servidor: limpa local, reseta e volta para register
+        CloudService.lastError = null;
+        CloudService.deleteCourier = async () => ({ ok: true, deleted: true });
+
+        await Summary.deleteAccount();
+
+        assert.equal(store.has("tipqr_profile"), false);
+        assert.equal(store.has("tipqr_outbox"), false);
+        assert.equal(store.has("tipqr_known_confirmed_tips"), false);
+        assert.equal(resetCalled, 1);
+        assert.equal(navigatedTo, "register");
+        assert.equal(lastToast, "Conta excluída com sucesso.");
+    } finally {
+        globalThis.confirm = prevConfirm;
+        globalThis.document = prevDocument;
+        globalThis.localStorage = prevLocalStorage;
+        globalThis.TipQR = prevTipQR;
+        CloudService.deleteCourier = prevDeleteCourier;
+        ProfileService.reset = prevReset;
+        CloudService.lastError = prevLastError;
+    }
+});
