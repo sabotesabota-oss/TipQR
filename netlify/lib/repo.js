@@ -291,6 +291,8 @@ export async function addRating(id, stars, clientEventId = null) {
 
     await s.setJSON(`rating:${id}:${uid}`, entry, { onlyIfNew: true });
 
+    await updateProfileStats(id);
+
     return { duplicate: false, entry };
 
 }
@@ -310,6 +312,8 @@ export async function updateRatingStars(id, date, stars) {
             res.data.stars = Number(stars);
 
             await s.setJSON(b.key, res.data, { onlyIfMatch: res.etag });
+
+            await updateProfileStats(id);
 
             return res.data;
 
@@ -437,6 +441,8 @@ export async function addTip(id, { stars, amount, ratingDate, pending, clientEve
 
     }
 
+    await updateProfileStats(id);
+
     return { duplicate: false, entry };
 
 }
@@ -474,6 +480,8 @@ export async function confirmTipByDate(id, date, confirmedBy = "manual") {
                 await markRatingTipped(id, res.data.ratingDate);
 
             }
+
+            await updateProfileStats(id);
 
             return res.data;
 
@@ -531,5 +539,102 @@ export async function deleteCourierData(id, publicId = "") {
     await Promise.all(keys.map(k => s.delete(k).catch(() => {})));
 
     return true;
+
+}
+
+export async function updateProfileStats(id) {
+
+    const s = store();
+
+    const profile = await s.get(`profile:${id}`, { type: "json" });
+
+    if (!profile) return null;
+
+    const [ratings, tips] = await Promise.all([
+
+        listRatings(id),
+        listTips(id)
+
+    ]);
+
+    const clean = ratings.filter(item => !item.tipped);
+
+    const totalRatings = clean.length;
+
+    const averageRating = totalRatings === 0
+        ? 0
+        : clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0) / totalRatings;
+
+    const confirmedTips = tips.filter(item => (item.status || "confirmed") === "confirmed");
+
+    const totalTips = confirmedTips.length;
+
+    const totalAmount = Math.round(
+        confirmedTips.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100
+    ) / 100;
+
+    profile.stats = {
+
+        totalRatings,
+        averageRating,
+        totalTips,
+        totalAmount,
+        updatedAt: Date.now()
+
+    };
+
+    await s.setJSON(`profile:${id}`, profile);
+
+    return profile.stats;
+
+}
+
+export async function cleanupExpiredKeys({
+
+    rateMaxAgeMs = 60 * 60 * 1000,
+    dedupMaxAgeMs = 7 * 24 * 60 * 60 * 1000
+
+} = {}) {
+
+    const s = store();
+
+    const now = Date.now();
+
+    const [rateListed, dedupListed] = await Promise.all([
+
+        s.list({ prefix: "rate:" }),
+        s.list({ prefix: "dedup:" })
+
+    ]);
+
+    const toDelete = [];
+
+    for (const b of (rateListed?.blobs || [])) {
+
+        const rec = await s.get(b.key, { type: "json" });
+
+        if (!rec || !rec.start || (now - rec.start) > rateMaxAgeMs) {
+
+            toDelete.push(b.key);
+
+        }
+
+    }
+
+    for (const b of (dedupListed?.blobs || [])) {
+
+        const rec = await s.get(b.key, { type: "json" });
+
+        if (!rec || !rec.at || (now - rec.at) > dedupMaxAgeMs) {
+
+            toDelete.push(b.key);
+
+        }
+
+    }
+
+    await Promise.all(toDelete.map(k => s.delete(k).catch(() => {})));
+
+    return toDelete.length;
 
 }
