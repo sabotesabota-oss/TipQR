@@ -93,11 +93,14 @@ export default async (req) => {
             timingSafeEqualStr(sha256(token), profile.ownerTokenHash)
         );
 
-        const ratings = await listRatings(profile.id || id);
-
         if (isOwner) {
 
-            const tips = await listTips(profile.id || id);
+            const [ratings, tips] = await Promise.all([
+
+                listRatings(profile.id || id),
+                listTips(profile.id || id)
+
+            ]);
 
             return json({
 
@@ -109,13 +112,31 @@ export default async (req) => {
 
         }
 
-        const clean = ratings.filter(item => !item.tipped);
+        let totalRatings;
 
-        const totalRatings = clean.length;
+        let averageRating;
 
-        const averageRating = totalRatings === 0
-            ? 0
-            : clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0) / totalRatings;
+        if (profile.stats && typeof profile.stats.totalRatings === "number") {
+
+            totalRatings = profile.stats.totalRatings;
+
+            averageRating = profile.stats.averageRating || 0;
+
+        }
+
+        else {
+
+            const ratings = await listRatings(profile.id || id);
+
+            const clean = ratings.filter(item => !item.tipped);
+
+            totalRatings = clean.length;
+
+            averageRating = totalRatings === 0
+                ? 0
+                : clean.reduce((sum, item) => sum + (Number(item.stars) || 0), 0) / totalRatings;
+
+        }
 
         const publicProfile = {
 

@@ -2,9 +2,11 @@
   "name": "tipqr",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build:www": "node scripts/build-www.mjs",
-    "fetch:fonts": "node scripts/fetch-fonts.mjs"
+    "fetch:fonts": "node scripts/fetch-fonts.mjs",
+    "test": "node --test tests/tipqr.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "10.4.1"
