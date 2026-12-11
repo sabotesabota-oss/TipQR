@@ -3,10 +3,14 @@
    Consulta o status de confirmação de um reconhecimento.
 ========================================================== */
 
-import { json, fail, isValidId } from "../lib/http.js";
-import { findTipByDate } from "../lib/repo.js";
+import { preflight, json, fail, sha256, getClientIp, isValidId } from "../lib/http.js";
+import { getProfile, findTipByDate, checkRateLimit } from "../lib/repo.js";
 
 export default async (req) => {
+
+    const cors = preflight(req);
+
+    if (cors) return cors;
 
     const url = new URL(req.url);
 
@@ -16,21 +20,41 @@ export default async (req) => {
 
     if (!isValidId(id) || !date) {
 
-        return fail("id e date são obrigatórios", 400);
+        return fail("id e date são obrigatórios", 400, req);
 
     }
 
     try {
 
-        const entry = await findTipByDate(id, date);
+        const ip = getClientIp(req);
 
-        if (!entry) {
+        const allowed = await checkRateLimit(`status_${sha256(ip).slice(0, 16)}`, 60, 60000);
 
-            return json({ status: "not_found" });
+        if (!allowed) {
+
+            return fail("Muitas requisições. Aguarde um momento.", 429, req);
 
         }
 
-        return json({ status: entry.status || "confirmed" });
+        const profile = await getProfile(id);
+
+        if (!profile) {
+
+            return json({ status: "not_found" }, 200, req);
+
+        }
+
+        const targetId = profile.id || id;
+
+        const entry = await findTipByDate(targetId, date);
+
+        if (!entry) {
+
+            return json({ status: "not_found" }, 200, req);
+
+        }
+
+        return json({ status: entry.status || "confirmed" }, 200, req);
 
     }
 
@@ -38,7 +62,7 @@ export default async (req) => {
 
         console.error("pix-status falhou:", error);
 
-        return fail("Falha ao consultar status", 500, error && error.message);
+        return fail("Falha ao consultar status", 500, req);
 
     }
 

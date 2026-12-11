@@ -1,24 +1,24 @@
 /* ==========================================================
    TipQR — Netlify Function
    Diagnóstico simples: não usa Blobs, só confirma que as
-   funções em geral estão respondendo. Se isso falhar também,
-   o problema é de roteamento/deploy, não do banco de dados.
+   funções em geral estão respondendo.
 ========================================================== */
+
+import { preflight, json } from "../lib/http.js";
 
 export default async (req) => {
 
-    return new Response(
+    const cors = preflight(req);
 
-        JSON.stringify({
+    if (cors) return cors;
 
-            ok: true,
-            time: Date.now(),
-            method: req.method
+    return json({
 
-        }),
-        { headers: { "Content-Type": "application/json" } }
+        ok: true,
+        time: Date.now(),
+        method: req.method
 
-    );
+    }, 200, req);
 
 };
 

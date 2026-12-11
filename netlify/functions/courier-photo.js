@@ -1,13 +1,25 @@
 /* ==========================================================
    TipQR — Netlify Function
-   Serve a foto do entregador como imagem cacheável (evita
-   carregar base64 pesado no JSON de cada scan).
+   Serve a foto do entregador apenas em JPEG, PNG ou WebP,
+   com cabeçalhos de segurança (CSP sandbox + nosniff + CORP).
 ========================================================== */
 
-import { fail, isValidId } from "../lib/http.js";
+import { preflight, fail, isValidId } from "../lib/http.js";
 import { getProfile, getPhoto } from "../lib/repo.js";
 
+const ALLOWED_MIMES = new Set([
+
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+
+]);
+
 export default async (req) => {
+
+    const cors = preflight(req);
+
+    if (cors) return cors;
 
     const url = new URL(req.url);
 
@@ -15,7 +27,7 @@ export default async (req) => {
 
     if (!isValidId(id)) {
 
-        return fail("id inválido", 400);
+        return fail("id inválido", 400, req);
 
     }
 
@@ -29,7 +41,13 @@ export default async (req) => {
 
         if (!photo || !photo.base64) {
 
-            return fail("foto não encontrada", 404);
+            return fail("foto não encontrada", 404, req);
+
+        }
+
+        if (!ALLOWED_MIMES.has(photo.mime)) {
+
+            return fail("formato de foto não suportado", 415, req);
 
         }
 
@@ -40,9 +58,11 @@ export default async (req) => {
             status: 200,
             headers: {
 
-                "Content-Type": photo.mime || "image/jpeg",
+                "Content-Type": photo.mime,
                 "Cache-Control": "public, max-age=86400",
-                "X-Content-Type-Options": "nosniff"
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; sandbox",
+                "Cross-Origin-Resource-Policy": "cross-origin"
 
             }
 
@@ -54,7 +74,7 @@ export default async (req) => {
 
         console.error("courier-photo falhou:", error);
 
-        return fail("Falha ao buscar foto", 500, error && error.message);
+        return fail("Falha ao buscar foto", 500, req);
 
     }
 

@@ -1,14 +1,29 @@
 /* ==========================================================
    TipQR — Netlify Function
    Webhook v2 de confirmação automática de PIX:
+   - rate limit por IP
    - timingSafeEqual na comparação do secret
    - aceita secret via header x-webhook-secret ou query/body
-   - idempotência por valor + minuto + id
+   - idempotência por valor + minuto + id interno
    - se houver mais de 1 candidato igual em 30 min, não chuta
 ========================================================== */
 
-import { json, fail, timingSafeEqualStr, isValidId } from "../lib/http.js";
-import { getProfile, listTips, confirmTipByDate, claimIdempotency } from "../lib/repo.js";
+import {
+    preflight,
+    json,
+    fail,
+    sha256,
+    timingSafeEqualStr,
+    getClientIp,
+    isValidId
+} from "../lib/http.js";
+import {
+    getProfile,
+    listTips,
+    confirmTipByDate,
+    claimIdempotency,
+    checkRateLimit
+} from "../lib/repo.js";
 
 const WINDOW_MS = 30 * 60 * 1000;
 
@@ -43,13 +58,27 @@ function normalizeAmount(raw) {
 
 export default async (req) => {
 
+    const cors = preflight(req);
+
+    if (cors) return cors;
+
     if (req.method !== "POST") {
 
-        return fail("Método não permitido", 405);
+        return fail("Método não permitido", 405, req);
 
     }
 
     try {
+
+        const ip = getClientIp(req);
+
+        const allowed = await checkRateLimit(`wh_${sha256(ip).slice(0, 16)}`, 30, 60000);
+
+        if (!allowed) {
+
+            return fail("Muitas requisições. Aguarde um momento.", 429, req);
+
+        }
 
         const url = new URL(req.url);
 
@@ -80,7 +109,7 @@ export default async (req) => {
 
         if (!isValidId(id) || !secret) {
 
-            return fail("id e secret são obrigatórios", 400);
+            return fail("id e secret são obrigatórios", 400, req);
 
         }
 
@@ -94,19 +123,19 @@ export default async (req) => {
 
         ) {
 
-            return fail("não autorizado", 401);
+            return fail("não autorizado", 401, req);
 
         }
 
         if (test) {
 
-            return json({ ok: true, test: true });
+            return json({ ok: true, test: true }, 200, req);
 
         }
 
         if (amount === undefined) {
 
-            return fail("amount é obrigatório", 400);
+            return fail("amount é obrigatório", 400, req);
 
         }
 
@@ -116,21 +145,23 @@ export default async (req) => {
 
         if (cents <= 0) {
 
-            return fail("amount inválido", 400);
+            return fail("amount inválido", 400, req);
 
         }
+
+        const targetId = profile.id || id;
 
         const minuteBucket = Math.floor(Date.now() / 60000);
 
-        const fresh = await claimIdempotency(`wh:${id}:${minuteBucket}:${cents}`);
+        const fresh = await claimIdempotency(`wh:${targetId}:${minuteBucket}:${cents}`);
 
         if (!fresh) {
 
-            return json({ ok: true, matched: false, duplicate: true });
+            return json({ ok: true, matched: false, duplicate: true }, 200, req);
 
         }
 
-        const tips = await listTips(id);
+        const tips = await listTips(targetId);
 
         const now = Date.now();
 
@@ -152,7 +183,7 @@ export default async (req) => {
                 matched: false,
                 message: "Nenhum reconhecimento pendente com esse valor."
 
-            });
+            }, 200, req);
 
         }
 
@@ -165,13 +196,13 @@ export default async (req) => {
                 ambiguous: true,
                 message: "Mais de um reconhecimento pendente com o mesmo valor — confirme manualmente."
 
-            });
+            }, 200, req);
 
         }
 
         const match = candidates[0];
 
-        await confirmTipByDate(id, match.date, "webhook");
+        await confirmTipByDate(targetId, match.date, "webhook");
 
         return json({
 
@@ -180,7 +211,7 @@ export default async (req) => {
             date: match.date,
             amount: match.amount
 
-        });
+        }, 200, req);
 
     }
 
@@ -188,7 +219,7 @@ export default async (req) => {
 
         console.error("pix-webhook falhou:", error);
 
-        return fail("Falha no webhook", 500, error && error.message);
+        return fail("Falha no webhook", 500, req);
 
     }
 
