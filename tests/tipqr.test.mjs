@@ -285,3 +285,37 @@ test("avaliar com publicId grava no id interno, atualiza estrela na mesma avalia
     assert.equal(stats.totalAmount, 3);
     assert.equal(stats.totalRatings, 0);
 });
+
+test("SessionService.resolveCourier preserva ratings: null quando servidor retorna null", async () => {
+    const { default: SessionService } = await import("../services/session.service.js");
+
+    const prevLocation = globalThis.location;
+    try {
+        globalThis.location = new URL("https://tipqrc.netlify.app/?avaliar=1&id=pub123456");
+
+        const fakeProfileService = {
+            get: () => null,
+            peek: () => null
+        };
+        const fakeCloudService = {
+            getCourier: async () => ({
+                profile: { id: "pub123456", name: "Carlos", totalRatings: 12, averageRating: 4.8 },
+                ratings: null,
+                tips: null
+            })
+        };
+
+        const resolved = await SessionService.resolveCourier(fakeProfileService, fakeCloudService);
+        assert.equal(resolved.source, "cloud");
+        assert.equal(resolved.ratings, null);
+        assert.equal(resolved.tips, null);
+        assert.equal(resolved.profile.totalRatings, 12);
+        assert.equal(resolved.profile.averageRating, 4.8);
+    } finally {
+        if (prevLocation === undefined) {
+            delete globalThis.location;
+        } else {
+            globalThis.location = prevLocation;
+        }
+    }
+});
