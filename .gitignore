@@ -1,0 +1,9 @@
+node_modules/
+www/
+android/
+ios/
+.netlify/
+.env
+.env.*
+*.log
+.DS_Store

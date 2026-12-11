@@ -252,6 +252,12 @@ const Summary = {
 
         });
 
+        document.getElementById("deleteAccountBtn")?.addEventListener("click", () => {
+
+            this.deleteAccount();
+
+        });
+
     },
 
     finish() {
@@ -263,6 +269,41 @@ const Summary = {
         CloudService.saveCourier(this.profile);
 
         TipQR.Router.go("dashboard");
+
+    },
+
+    async deleteAccount() {
+
+        const confirmed = confirm(
+
+            "Tem certeza que deseja excluir permanentemente sua conta, " +
+            "foto, histórico e chave PIX? Essa ação não pode ser desfeita."
+
+        );
+
+        if (!confirmed) return;
+
+        if (this.profile?.id && this.profile?.authToken) {
+
+            await CloudService.deleteCourier(this.profile.id, this.profile.authToken);
+
+        }
+
+        try {
+
+            localStorage.removeItem("tipqr_profile");
+            localStorage.removeItem("tipqr_outbox");
+            localStorage.removeItem("tipqr_known_confirmed_tips");
+
+        }
+
+        catch {}
+
+        ProfileService.reset();
+
+        TipQR.UI.showToast("Conta excluída com sucesso.");
+
+        TipQR.Router.go("register");
 
     },
 

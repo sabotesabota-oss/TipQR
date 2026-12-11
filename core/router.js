@@ -60,7 +60,62 @@ TipQR.Router = {
 
         }
 
+        this.bindAndroidBackButton();
+
         await this.go("splash");
+
+    },
+
+    bindAndroidBackButton() {
+
+        const capApp = window.Capacitor?.Plugins?.App;
+
+        if (!capApp || typeof capApp.addListener !== "function" || this.androidBackBound) {
+
+            return;
+
+        }
+
+        this.androidBackBound = true;
+
+        capApp.addListener("backButton", () => {
+
+            const modalRoot = document.getElementById("modal-root");
+
+            if (modalRoot && modalRoot.children.length > 0) {
+
+                TipQR.UI?.closeModal?.();
+
+                return;
+
+            }
+
+            const sheetRoot = document.getElementById("sheet-root");
+
+            if (sheetRoot && sheetRoot.children.length > 0) {
+
+                TipQR.UI?.closeSheet?.();
+
+                return;
+
+            }
+
+            if (
+                this.current &&
+                this.current !== "dashboard" &&
+                this.current !== "home" &&
+                this.history.length > 1
+            ) {
+
+                this.back();
+
+                return;
+
+            }
+
+            capApp.exitApp?.();
+
+        });
 
     },
 
