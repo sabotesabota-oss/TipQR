@@ -504,3 +504,32 @@ export async function confirmTipByDate(id, date, confirmedBy = "manual") {
     return entry;
 
 }
+
+export async function deleteCourierData(id, publicId = "") {
+
+    const s = store();
+
+    const [ratingsListed, tipsListed] = await Promise.all([
+
+        s.list({ prefix: `rating:${id}:` }),
+        s.list({ prefix: `tip:${id}:` })
+
+    ]);
+
+    const keys = [
+
+        `profile:${id}`,
+        `photo:${id}`,
+        `ratings:${id}`,
+        `tips:${id}`,
+        ...(publicId ? [`alias:${publicId}`] : []),
+        ...(ratingsListed?.blobs || []).map(b => b.key),
+        ...(tipsListed?.blobs || []).map(b => b.key)
+
+    ];
+
+    await Promise.all(keys.map(k => s.delete(k).catch(() => {})));
+
+    return true;
+
+}
