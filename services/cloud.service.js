@@ -16,7 +16,23 @@ const CloudService = {
 
     getBase() {
 
-        return (window.TipQR?.Config?.NETWORK?.API_BASE) || "/api";
+        return (globalThis.window?.TipQR?.Config?.NETWORK?.API_BASE) || "/api";
+
+    },
+
+    resolvePhotoUrl(photo) {
+
+        if (!photo || typeof photo !== "string") return "";
+
+        if (photo.startsWith("/api/")) {
+
+            const base = this.getBase().replace(/\/+$/, "");
+
+            return `${base}${photo.slice(4)}`;
+
+        }
+
+        return photo;
 
     },
 
