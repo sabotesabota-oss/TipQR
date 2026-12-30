@@ -156,7 +156,7 @@ const Home = {
 
         if (this.courier.photo) {
 
-            photo.src = this.courier.photo;
+            photo.src = CloudService.resolvePhotoUrl(this.courier.photo);
 
         }
 

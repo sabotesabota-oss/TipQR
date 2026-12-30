@@ -285,3 +285,40 @@ test("avaliar com publicId grava no id interno, atualiza estrela na mesma avalia
     assert.equal(stats.totalAmount, 3);
     assert.equal(stats.totalRatings, 0);
 });
+
+test("CloudService.resolvePhotoUrl resolve /api/courier-photo para API_BASE no APK e preserva PWA e data URLs", async () => {
+    const { default: CloudService } = await import("../services/cloud.service.js");
+
+    const prevWindow = globalThis.window;
+    try {
+        // Modo APK (API_BASE absoluto)
+        globalThis.window = {
+            TipQR: { Config: { NETWORK: { API_BASE: "https://tipqrc.netlify.app/api" } } }
+        };
+        assert.equal(
+            CloudService.resolvePhotoUrl("/api/courier-photo?id=abc123"),
+            "https://tipqrc.netlify.app/api/courier-photo?id=abc123"
+        );
+        assert.equal(
+            CloudService.resolvePhotoUrl("data:image/jpeg;base64,/9j/4AAQ"),
+            "data:image/jpeg;base64,/9j/4AAQ"
+        );
+
+        // Modo PWA (API_BASE relativo)
+        globalThis.window = {
+            TipQR: { Config: { NETWORK: { API_BASE: "/api" } } }
+        };
+        assert.equal(
+            CloudService.resolvePhotoUrl("/api/courier-photo?id=abc123"),
+            "/api/courier-photo?id=abc123"
+        );
+        assert.equal(CloudService.resolvePhotoUrl(""), "");
+        assert.equal(CloudService.resolvePhotoUrl(null), "");
+    } finally {
+        if (prevWindow === undefined) {
+            delete globalThis.window;
+        } else {
+            globalThis.window = prevWindow;
+        }
+    }
+});
