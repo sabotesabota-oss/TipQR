@@ -283,27 +283,58 @@ const Summary = {
 
         if (!confirmed) return;
 
-        if (this.profile?.id && this.profile?.authToken) {
+        const btn = document.getElementById("deleteAccountBtn");
 
-            await CloudService.deleteCourier(this.profile.id, this.profile.authToken);
-
-        }
+        if (btn) btn.disabled = true;
 
         try {
 
-            localStorage.removeItem("tipqr_profile");
-            localStorage.removeItem("tipqr_outbox");
-            localStorage.removeItem("tipqr_known_confirmed_tips");
+            if (this.profile?.id && this.profile?.authToken) {
+
+                const res = await CloudService.deleteCourier(
+
+                    this.profile.id,
+                    this.profile.authToken
+
+                );
+
+                const notFoundOnServer = CloudService.lastError?.status === 404;
+
+                if ((!res || !res.ok) && !notFoundOnServer) {
+
+                    TipQR.UI.showToast(
+                        "Não foi possível excluir no servidor. Verifique sua conexão e tente novamente."
+                    );
+
+                    return;
+
+                }
+
+            }
+
+            try {
+
+                localStorage.removeItem("tipqr_profile");
+                localStorage.removeItem("tipqr_outbox");
+                localStorage.removeItem("tipqr_known_confirmed_tips");
+
+            }
+
+            catch {}
+
+            ProfileService.reset();
+
+            TipQR.UI.showToast("Conta excluída com sucesso.");
+
+            TipQR.Router.go("register");
 
         }
 
-        catch {}
+        finally {
 
-        ProfileService.reset();
+            if (btn) btn.disabled = false;
 
-        TipQR.UI.showToast("Conta excluída com sucesso.");
-
-        TipQR.Router.go("register");
+        }
 
     },
 
